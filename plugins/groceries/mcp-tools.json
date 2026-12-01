@@ -1,6 +1,6 @@
 {
   "groceries": {
-    "source": "https://github.com/aranlucas/ai-shopping-mcp/blob/c00fbdcfa68d2cb6a6d4df098f1edeb456ce3c14/test/evals/mcp-agent-contract.test.ts",
+    "source": "https://github.com/aranlucas/grocery-shopping-mcp/blob/aaca8fb6ce2ffdf3eeb0142ecdf9a63bc6cd647c/test/evals/mcp-agent-contract.test.ts",
     "tools": [
       "add_shopping_list_to_cart",
       "create_meal_plan",
@@ -18,8 +18,7 @@
       "shop_for_items",
       "update_inventory",
       "update_meal_plan",
-      "update_shopping_list",
-      "view_cart"
+      "update_shopping_list"
     ]
   }
 }

@@ -13,7 +13,7 @@ connected `groceries` MCP. Follow the server's current tool schemas and instruct
 - Stores: `search_stores` (by zip, or one `storeId` for hours and departments), `set_preferred_store`
 - Products: `shop_for_items` (read-only options for up to 10 items), `search_products` (batch names or exact UPCs)
 - Lists: `create_shopping_list`, `get_shopping_list`, `update_shopping_list`, `delete_shopping_list`
-- Cart: `add_shopping_list_to_cart`, `view_cart` (items added through this assistant only, no prices)
+- Cart: `add_shopping_list_to_cart` (the server cannot read the Kroger cart; the user confirms it in Kroger)
 - Household: `get_shopping_profile` (store, pantry, equipment, restock), `update_inventory` (pantry add/remove and equipment)
 - Meal plans: `create_meal_plan`, `get_meal_plan`, `update_meal_plan`, `prepare_meal_plan`
 - Orders and deals: `record_order` (logs a completed purchase; never places one), `get_weekly_deals`
@@ -24,7 +24,8 @@ connected `groceries` MCP. Follow the server's current tool schemas and instruct
 2. `shop_for_items` for options; refine with `search_products`. Copy the chosen UPCs and quantities.
 3. `create_shopping_list` for a new list. To change an existing one, `get_shopping_list` first for its
    `listId` and `itemId`s, then `update_shopping_list`.
-4. Only after the user approves, `add_shopping_list_to_cart` with the `listId`; `view_cart` to confirm.
+4. Only after the user approves, `add_shopping_list_to_cart` with the `listId`. Ask the user to
+   confirm the cart in Kroger; if the result is `MUTATION_OUTCOME_UNKNOWN`, have them check it before any retry.
 
 Use `get_shopping_profile` before personalized suggestions or meal planning. For meal plans, save the
 chosen meals with `create_meal_plan`, review ingredient decisions with `update_meal_plan`, and call
