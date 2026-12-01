@@ -12,7 +12,7 @@ starting, honor its STOP conditions, and update your row when done.
 |------|-------|----------|--------|------------|--------|
 | [001](001-sync-skills-with-live-mcp-tools.md) | Skills name only the tools their MCP servers expose, enforced by validation | P1 | M | — | DONE (shipped in this PR) |
 | [002](002-repoint-dead-service-source-links.md) | Every plugin's service source link resolves for a public reader | P2 | S | — | TODO |
-| [003](003-retire-pre-fix-regression-ci-job.md) | Retire the pinned pre-fix reproduction CI job | P3 | S | — | TODO |
+| [003](003-retire-pre-fix-regression-ci-job.md) | Retire the pinned pre-fix reproduction CI job | P3 | S | — | DONE |
 | [004](004-garmin-plugin-first-use-spike.md) | Spike: decide whether and how to package garmin-mcp | P3 | M | 001 | TODO |
 | [005](005-validate-codex-manifest-parity.md) | The hand-maintained Codex manifest cannot drift | P3 | S | — | TODO |
 
