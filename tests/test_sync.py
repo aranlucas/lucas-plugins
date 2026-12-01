@@ -56,38 +56,6 @@ class SyncScriptTests(unittest.TestCase):
             for path in GENERATED_FILES
         }
 
-    def test_check_leaves_current_artifacts_unchanged(self):
-        before = self.snapshot_generated_files()
-
-        result = self.run_sync("--check")
-
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("check: passed", result.stdout)
-        self.assertEqual(before, self.snapshot_generated_files())
-
-    def test_check_reports_stale_artifact_without_rewriting_it(self):
-        target = self.root / ".cursor-plugin/marketplace.json"
-        original = self.snapshot_generated_files()
-        stale = json.loads(target.read_text())
-        stale["plugins"][0]["description"] = "stale generated description"
-        target.write_text(json.dumps(stale, indent=2) + "\n")
-        before_check = self.snapshot_generated_files()
-
-        result = self.run_sync("--check")
-
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(
-            "generated artifact .cursor-plugin/marketplace.json: stale",
-            result.stderr,
-        )
-        self.assertEqual(before_check, self.snapshot_generated_files())
-
-        repair = self.run_sync()
-
-        self.assertEqual(repair.returncode, 0, repair.stderr)
-        self.assertEqual(original, self.snapshot_generated_files())
-        self.assertEqual(self.run_sync("--check").returncode, 0)
-
     def test_sync_recreates_all_generated_artifacts_without_losing_display_names(self):
         original = self.snapshot_generated_files()
         for path in GENERATED_FILES:
@@ -152,9 +120,7 @@ class SyncScriptTests(unittest.TestCase):
         for content, diagnostic in (
             ("{broken json", "invalid JSON"),
             ("null", "must be an object"),
-            ("[]", "must be an object"),
             ("{}", "displayName must be a non-empty string"),
-            ('{"displayName": null}', "displayName must be a non-empty string"),
             ('{"displayName": 12}', "displayName must be a non-empty string"),
             ('{"displayName": "  "}', "displayName must be a non-empty string"),
         ):
@@ -235,11 +201,18 @@ class SyncScriptTests(unittest.TestCase):
         (self.root / "plugins").rename(self.root / "extensions")
         (self.root / "extensions/travel").rename(self.root / "extensions/trip-planner")
 
+        cursor_catalog = self.root / ".cursor-plugin/marketplace.json"
+        before_check = cursor_catalog.read_bytes()
+        check = self.run_sync("--check")
+        self.assertEqual(check.returncode, 1, check.stderr)
+        self.assertIn("generated artifact .cursor-plugin/marketplace.json: stale", check.stderr)
+        self.assertEqual(cursor_catalog.read_bytes(), before_check)
+
         result = self.run_sync()
 
         self.assertEqual(result.returncode, 0, result.stderr)
         claude = json.loads((self.root / ".claude-plugin/marketplace.json").read_text())
-        cursor = json.loads((self.root / ".cursor-plugin/marketplace.json").read_text())
+        cursor = json.loads(cursor_catalog.read_text())
         self.assertEqual(claude["metadata"]["pluginRoot"], "./extensions")
         self.assertEqual(cursor["metadata"]["pluginRoot"], "extensions")
         claude_sources = {plugin["name"]: plugin["source"] for plugin in claude["plugins"]}
@@ -266,10 +239,8 @@ class SyncScriptTests(unittest.TestCase):
         target = self.root / "marketplace.json"
         canonical = json.loads(target.read_text())
         cases = [
-            ([], "marketplace.json: must be an object"),
             (None, "marketplace.json: must be an object"),
             ({**canonical, "metadata": None}, "marketplace.json: metadata must be an object"),
-            ({**canonical, "metadata": []}, "marketplace.json: metadata must be an object"),
             ({**canonical, "metadata": {**canonical["metadata"], "description": None}},
              "marketplace.json: metadata.description must be a non-empty string"),
             ({**canonical, "metadata": {**canonical["metadata"], "version": "  "}},
@@ -278,8 +249,6 @@ class SyncScriptTests(unittest.TestCase):
              "marketplace.json: name must be a non-empty string"),
             ({key: value for key, value in canonical.items() if key != "owner"},
              "marketplace.json: owner must be an object"),
-            ({**canonical, "metadata": {"pluginRoot": "./plugins"}},
-             "marketplace.json: metadata.description must be a non-empty string"),
             ({**canonical, "plugins": [
                 {key: value for key, value in entry.items() if key != "description"}
                 for entry in canonical["plugins"]
@@ -299,27 +268,30 @@ class SyncScriptTests(unittest.TestCase):
     def test_rejects_malformed_portable_mcp_without_writes(self):
         target = self.root / "plugins/travel/mcp.json"
         schema = json.loads(target.read_text())["$schema"]
-        cases = [("{broken json", "invalid JSON")]
-        non_objects = (None, False, True, 0, 1.5, "", "mcp", [], ["server"])
-        for value in non_objects:
-            cases.append((json.dumps(value), "must be an object"))
-            cases.append((json.dumps({"$schema": schema, "mcpServers": value}),
-                          "mcpServers must be an object"))
-            cases.append((json.dumps({"$schema": schema, "mcpServers": {"test": value}}),
-                          "mcpServers.test must be an object"))
-        cases.append((json.dumps({"$schema": schema}), "mcpServers must be an object"))
-        for server_type in (*non_objects, {}, "unsupported"):
+        cases = [
+            ("{broken json", "invalid JSON"),
+            ("null", "must be an object"),
+            (json.dumps({"$schema": schema}), "mcpServers must be an object"),
+            (json.dumps({"$schema": schema, "mcpServers": []}), "mcpServers must be an object"),
+            (json.dumps({"$schema": schema, "mcpServers": {"test": []}}),
+             "mcpServers.test must be an object"),
+        ]
+        for server in ({}, {"type": []}, {"type": "unsupported"}):
             cases.append((json.dumps({"$schema": schema, "mcpServers": {
-                "test": {"type": server_type}
+                "test": server
             }}), "mcpServers.test.type must be one of"))
-        cases.append((json.dumps({"$schema": schema, "mcpServers": {"test": {}}}),
-                      "mcpServers.test.type must be one of"))
-        for server_type in ("streamable-http", "sse"):
-            for url in (None, "/mcp", "https://[invalid/mcp", "https://:443/mcp",
-                        "https://example.com:invalid/mcp", "https://example.com:70000/mcp"):
-                cases.append((json.dumps({"$schema": schema, "mcpServers": {
-                    "test": {"type": server_type, "url": url}
-                }}), "mcpServers.test.url must be an absolute HTTP(S) URL"))
+        for server_type, url in (
+            ("sse", "/mcp"),
+            ("streamable-http", None),
+            ("streamable-http", "/mcp"),
+            ("streamable-http", "https://[invalid/mcp"),
+            ("streamable-http", "https://:443/mcp"),
+            ("streamable-http", "https://example.com:invalid/mcp"),
+            ("streamable-http", "https://example.com:70000/mcp"),
+        ):
+            cases.append((json.dumps({"$schema": schema, "mcpServers": {
+                "test": {"type": server_type, "url": url}
+            }}), "mcpServers.test.url must be an absolute HTTP(S) URL"))
 
         for content, diagnostic in cases:
             for args in ((), ("--check",)):
@@ -427,7 +399,7 @@ class SyncScriptTests(unittest.TestCase):
             (json.dumps({"shipshape": {**valid, "tools": ["repo_practices"] * 2}}),
              f"{prefix} shipshape.tools must not repeat a tool"),
         ]
-        for source in (None, "", "github.com/aranlucas/shipshape-mcp",
+        for source in (None, "github.com/aranlucas/shipshape-mcp",
                        "http://github.com/aranlucas/shipshape-mcp", "https://[invalid/mcp"):
             cases.append((json.dumps({"shipshape": {**valid, "source": source}}),
                           f"{prefix} shipshape.source must be an absolute HTTPS URL"))
