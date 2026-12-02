@@ -56,6 +56,58 @@ class SyncScriptTests(unittest.TestCase):
             for path in GENERATED_FILES
         }
 
+    def test_rejects_codex_manifest_drift_without_writes(self):
+        path = self.root / "plugins/system-design-companion/.codex-plugin/plugin.json"
+        original = path.read_text()
+        expected_files = self.snapshot_generated_files()
+
+        for field, value, diagnostic in (
+            ("version", "9.0.0", "version must match plugin.json"),
+            ("mcpServers", {}, "mcpServers.system-design-companion.url must match mcp.json"),
+            (
+                "mcpServers",
+                {"system-design-companion": {"type": "http", "url": "https://example.invalid/mcp"}},
+                "mcpServers.system-design-companion.url must match mcp.json",
+            ),
+        ):
+            with self.subTest(field=field, value=value):
+                manifest = json.loads(original)
+                manifest[field] = value
+                updated = json.dumps(manifest)
+                path.write_text(updated)
+                result = self.run_sync("--check")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f".codex-plugin/plugin.json: {diagnostic}", result.stderr)
+                self.assertEqual(self.snapshot_generated_files(), expected_files)
+                self.assertEqual(path.read_text(), updated)
+
+    def test_portable_version_drift_blocks_sync_before_writes(self):
+        plugin = self.root / "plugins/system-design-companion"
+        portable = plugin / "plugin.json"
+        manifest = json.loads(portable.read_text())
+        manifest["version"] = "9.0.0"
+        portable.write_text(json.dumps(manifest))
+        codex = plugin / ".codex-plugin/plugin.json"
+        original_codex = codex.read_bytes()
+        (plugin / ".claude-plugin/plugin.json").write_text("{}")
+        expected_files = self.snapshot_generated_files()
+
+        for args in ((), ("--check",)):
+            with self.subTest(args=args):
+                result = self.run_sync(*args)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(".codex-plugin/plugin.json: version must match plugin.json", result.stderr)
+                self.assertEqual(self.snapshot_generated_files(), expected_files)
+                self.assertEqual(codex.read_bytes(), original_codex)
+
+    def test_reports_invalid_utf8_in_codex_manifest(self):
+        path = self.root / "plugins/system-design-companion/.codex-plugin/plugin.json"
+        path.write_bytes(b"\xff")
+        result = self.run_sync("--check")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(".codex-plugin/plugin.json: invalid JSON", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+
     def test_sync_recreates_all_generated_artifacts_without_losing_display_names(self):
         original = self.snapshot_generated_files()
         for path in GENERATED_FILES:

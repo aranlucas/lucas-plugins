@@ -148,6 +148,48 @@ def validate_tool_inventory(plugin_dir, mcp, errors):
     return tools
 
 
+def validate_codex_manifest(plugin_dir, manifest, mcp, errors):
+    path = plugin_dir / ".codex-plugin/plugin.json"
+    if not path.exists():
+        return
+
+    label = path.relative_to(ROOT)
+    try:
+        codex = load(path)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        errors.append(f"{label}: invalid JSON: {exc}")
+        return
+
+    if not isinstance(codex, dict):
+        errors.append(f"{label}: must be an object")
+        return
+
+    for field in ("name", "version", "description", "homepage", "license", "keywords"):
+        if codex.get(field) != manifest.get(field):
+            errors.append(f"{label}: {field} must match plugin.json")
+
+    codex_servers = codex.get("mcpServers", {})
+    if not isinstance(codex_servers, dict):
+        errors.append(f"{label}: mcpServers must be an object")
+        return
+
+    portable_servers = (mcp or {}).get("mcpServers", {})
+    if not isinstance(portable_servers, dict):
+        return
+
+    for name in sorted(portable_servers.keys() | codex_servers.keys()):
+        portable_server = portable_servers.get(name, {})
+        codex_server = codex_servers.get(name, {})
+        if not isinstance(codex_server, dict):
+            errors.append(f"{label}: mcpServers.{name} must be an object")
+            continue
+        if (
+            isinstance(portable_server, dict)
+            and codex_server.get("url") != portable_server.get("url")
+        ):
+            errors.append(f"{label}: mcpServers.{name}.url must match mcp.json")
+
+
 def validate_plugin(name, plugin_dir, errors, entry, source):
     manifest_path = plugin_dir / "plugin.json"
     mcp_path = plugin_dir / "mcp.json"
@@ -246,6 +288,7 @@ def validate_plugin(name, plugin_dir, errors, entry, source):
                         if not parsed or parsed.scheme not in {"http", "https"} or not parsed.hostname:
                             errors.append(f"{label}.url must be an absolute HTTP(S) URL")
 
+    validate_codex_manifest(plugin_dir, manifest, mcp, errors)
     tools = validate_tool_inventory(plugin_dir, mcp, errors)
 
     skills_dir = plugin_dir / "skills"
