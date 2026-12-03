@@ -18,8 +18,11 @@ jobs:
   ci:
     if: ${{ github.event.pull_request.draft != true }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 1
     steps:
+      - name: Start the 35-second CI budget
+        run: echo "CI_DEADLINE=$(($(date +%s) + 35))" >> "$GITHUB_ENV"
+
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,9 +33,11 @@ jobs:
         with:
           python-version: "3.x"
 
-      - parallel:
-          - name: "Lint: generated artifacts are in sync"
-            run: make validate
-
-          - name: Test
-            run: make test
+      - name: Validate manifests and run the full suite
+        run: |
+          remaining=$((CI_DEADLINE - $(date +%s)))
+          if (( remaining <= 0 )); then
+            echo "::error::Checkout and setup exhausted the 35-second CI budget."
+            exit 1
+          fi
+          timeout --verbose --kill-after=1s "${remaining}s" make -k -j2 ci
