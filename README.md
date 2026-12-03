@@ -69,14 +69,19 @@ Write response fields and other non-tool values without backticked snake_case.
 
 ```bash
 python3 scripts/sync.py
-python3 scripts/sync.py --check
-python3 -m unittest discover --start-directory tests --pattern 'test_*.py'
+make -k -j2 ci
 ```
 
 Sync generates the Claude and Cursor catalogs and plugin manifests, plus Claude
 `.mcp.json` mirrors. Edit the portable inputs, then run sync and review the diff.
-`--check` reports drift without repairing it; CI runs that check and the tests.
+`make validate` reports drift without repairing it. GitHub Actions runs that
+target and `make test` in parallel, using Python 3. Run both locally with GNU Make.
 System Design Companion's `.codex-plugin/plugin.json` is maintained separately.
+
+Install hk 2.15 or newer and run `hk install` once after cloning. Pre-commit
+trims trailing whitespace in staged Python and configuration files and checks
+manifest drift when relevant files change. Pre-push runs the full CI check on
+the committed tree of each outgoing branch.
 
 The generator handles different client path conventions: Claude resolves
 `./plugins/<name>` from the marketplace root; Cursor joins a bare plugin name to
