@@ -74,8 +74,9 @@ make -k -j2 ci
 
 Sync generates the Claude and Cursor catalogs and plugin manifests, plus Claude
 `.mcp.json` mirrors. Edit the portable inputs, then run sync and review the diff.
-`make validate` reports drift without repairing it. GitHub Actions runs that
-target and `make test` in parallel, using Python 3. Run both locally with GNU Make.
+`make validate` reports drift without repairing it. GitHub Actions uses the
+same GNU Make command as local CI to run validation and tests in parallel.
+Hosted checkout, Python setup, and checks share a 35-second budget.
 System Design Companion's `.codex-plugin/plugin.json` is maintained separately.
 
 Install hk 2.15 or newer and run `hk install` once after cloning. Pre-commit
