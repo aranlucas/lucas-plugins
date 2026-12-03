@@ -32,7 +32,7 @@ jobs:
 
       - parallel:
           - name: "Lint: generated artifacts are in sync"
-            run: python scripts/sync.py --check
+            run: make validate
 
           - name: Test
-            run: python -m unittest discover --start-directory tests --pattern 'test_*.py'
+            run: make test

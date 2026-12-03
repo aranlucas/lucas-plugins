@@ -1,0 +1,43 @@
+amends "hk:/Config.pkl"
+
+import "hk:/Builtins.pkl"
+
+hooks {
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    steps {
+      ["trim-whitespace"] = (Builtins.trailing_whitespace) {
+        glob = List("*.py", "*.json", "*.yml", "*.pkl")
+      }
+      ["validate-manifests"] {
+        depends = "trim-whitespace"
+        check = "make validate"
+        glob = List("*.json", "plugins/**", "scripts/**", "Makefile")
+      }
+    }
+  }
+  ["pre-push"] {
+    steps {
+      ["ci"] {
+        shell = "bash -c"
+        stdin = "{{ hook_stdin }}"
+        check = """
+          set -euo pipefail
+          while read -r local_ref local_sha remote_ref _; do
+            if [[ "$local_ref" == '(delete)' || "$remote_ref" != refs/heads/* ]]; then
+              continue
+            fi
+            (
+              snapshot=$(mktemp -d "${TMPDIR:-/tmp}/lucas-plugins-push.XXXXXX")
+              trap 'rm -rf -- "$snapshot"' EXIT
+              git clone --quiet --shared --no-checkout -- . "$snapshot"
+              git -C "$snapshot" checkout --quiet --detach "$local_sha"
+              make -C "$snapshot" -k -j2 ci
+            )
+          done
+          """
+      }
+    }
+  }
+}
