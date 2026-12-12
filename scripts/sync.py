@@ -30,6 +30,7 @@ import argparse
 import json
 import pathlib
 import re
+import stat
 import sys
 from dataclasses import dataclass
 from urllib.parse import urlparse
@@ -399,16 +400,28 @@ def obsolete_artifacts(resolved):
 
 
 def validate_output_paths(paths):
-    # Reject links at every output component, including dangling links. Checking
-    # the whole plan first prevents partial writes before an unsafe later output.
+    # Check from the root down so we never follow a link to inspect its children.
+    # Validate both writes and removals before changing any artifact.
     errors = []
     for relative_path in paths:
-        path = ROOT / relative_path
-        for component in (path, *path.parents):
-            if component == ROOT:
+        component = pathlib.Path()
+        for part in relative_path.parts:
+            component = component / part
+            try:
+                mode = (ROOT / component).lstat().st_mode
+            except FileNotFoundError:
+                break  # The remaining components are absent too.
+            except OSError as exc:
+                errors.append(f"{relative_path}: cannot inspect {component}: {exc.strerror}")
                 break
-            if component.is_symlink():
+            if stat.S_ISLNK(mode):
                 errors.append(f"{relative_path}: generated output must not use symlinks")
+                break
+            if component == relative_path:
+                if not stat.S_ISREG(mode):
+                    errors.append(f"{relative_path}: generated output must be a regular file")
+            elif not stat.S_ISDIR(mode):
+                errors.append(f"{relative_path}: {component} must be a directory")
                 break
     return errors
 
