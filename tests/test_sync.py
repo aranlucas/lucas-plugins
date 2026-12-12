@@ -200,6 +200,46 @@ class SyncScriptTests(unittest.TestCase):
         self.assertEqual(self.run_sync().returncode, 0)
         self.assertEqual(self.run_sync("--check").returncode, 0)
 
+    def assert_output_conflict_before_writes(self, diagnostic):
+        # A partial sync would repair this earlier catalog before hitting the conflict.
+        catalog = self.root / ".claude-plugin/marketplace.json"
+        catalog.write_bytes(b"stale catalog")
+        for args in (("--check",), ()):
+            with self.subTest(args=args):
+                result = self.run_sync(*args)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertEqual(catalog.read_bytes(), b"stale catalog")
+                self.assertIn(diagnostic, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
+    def test_directory_blocks_generated_catalog_before_writes(self):
+        target = self.root / ".cursor-plugin/marketplace.json"
+        target.unlink()
+        target.mkdir()
+        self.assert_output_conflict_before_writes(
+            ".cursor-plugin/marketplace.json: generated output must be a regular file"
+        )
+        self.assertTrue(target.is_dir())
+
+    def test_file_blocks_generated_parent_before_writes(self):
+        parent = self.root / ".cursor-plugin"
+        shutil.rmtree(parent)
+        parent.write_bytes(b"keep me")
+        self.assert_output_conflict_before_writes(
+            ".cursor-plugin/marketplace.json: .cursor-plugin must be a directory"
+        )
+        self.assertEqual(parent.read_bytes(), b"keep me")
+
+    def test_directory_blocks_obsolete_mcp_removal_before_writes(self):
+        (self.root / "plugins/travel/mcp.json").unlink()
+        mirror = self.root / "plugins/travel/.mcp.json"
+        mirror.unlink()
+        mirror.mkdir()
+        self.assert_output_conflict_before_writes(
+            "plugins/travel/.mcp.json: generated output must be a regular file"
+        )
+        self.assertTrue(mirror.is_dir())
+
     def test_generated_symlinks_cannot_overwrite_external_files(self):
         outside = Path(self.temp_dir.name) / "external"
         outside.mkdir()
