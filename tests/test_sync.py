@@ -477,6 +477,39 @@ class SyncScriptTests(unittest.TestCase):
         inventory_path.unlink()
         self.assertEqual(self.run_sync("--check").returncode, 0)
 
+    def test_invalid_second_inventory_port_blocks_all_writes(self):
+        plugin = self.root / "plugins/shipshape"
+        mcp_path = plugin / "mcp.json"
+        mcp = json.loads(mcp_path.read_text())
+        mcp["mcpServers"]["extra"] = {"type": "sse", "url": "https://example.invalid/mcp"}
+        mcp_path.write_text(json.dumps(mcp))
+        target = plugin / "mcp-tools.json"
+        inventory = json.loads(target.read_text())
+        before = self.snapshot_generated_files()  # The Claude MCP mirror is now stale.
+
+        for port in ("70000", "invalid"):
+            inventory["extra"] = {
+                "source": f"https://example.invalid:{port}/tools",
+                "tools": ["extra_tool"],
+            }
+            target.write_text(json.dumps(inventory))
+            for args in ((), ("--check",)):
+                with self.subTest(port=port, args=args):
+                    result = self.run_sync(*args)
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertIn("extra.source must be an absolute HTTPS URL", result.stderr)
+                    self.assertEqual(before, self.snapshot_generated_files())
+
+    def test_accepts_inventory_sources_with_valid_or_omitted_ports(self):
+        target = self.root / "plugins/shipshape/mcp-tools.json"
+        inventory = json.loads(target.read_text())
+        for host in ("example.invalid", "example.invalid:443", "[2001:db8::1]:65535"):
+            with self.subTest(host=host):
+                inventory["shipshape"]["source"] = f"https://{host}/tools"
+                target.write_text(json.dumps(inventory))
+                result = self.run_sync("--check")
+                self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_rejects_invalid_tool_inventory_without_writes(self):
         target = self.root / "plugins/shipshape/mcp-tools.json"
         valid = json.loads(target.read_text())["shipshape"]

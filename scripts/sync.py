@@ -103,6 +103,18 @@ def parse_frontmatter(path):
     return values
 
 
+def is_absolute_url(value, schemes):
+    if not isinstance(value, str):
+        return False
+    try:
+        parsed = urlparse(value)
+        # urllib validates the port only when this property is read.
+        _ = parsed.port
+    except ValueError:
+        return False
+    return parsed.scheme in schemes and bool(parsed.hostname)
+
+
 def validate_tool_inventory(plugin_dir, mcp, errors):
     """Return the inventoried tool names, or None when the plugin has no inventory."""
     path = plugin_dir / "mcp-tools.json"
@@ -128,12 +140,7 @@ def validate_tool_inventory(plugin_dir, mcp, errors):
         if not isinstance(record, dict):
             errors.append(f"{prefix} must be an object")
             continue
-        source = record.get("source")
-        try:
-            parsed = urlparse(source) if isinstance(source, str) else None
-        except ValueError:
-            parsed = None
-        if not parsed or parsed.scheme != "https" or not parsed.hostname:
+        if not is_absolute_url(record.get("source"), {"https"}):
             errors.append(f"{prefix}.source must be an absolute HTTPS URL")
         names = record.get("tools")
         if (
@@ -278,15 +285,7 @@ def validate_plugin(name, plugin_dir, errors, entry, source):
                         if not isinstance(args, list) or not all(isinstance(arg, str) for arg in args):
                             errors.append(f"{label}.args must be an array of strings")
                     if server_type in {"streamable-http", "sse"}:
-                        url = server.get("url")
-                        try:
-                            parsed = urlparse(url) if isinstance(url, str) else None
-                            if parsed:
-                                # urllib validates the port only when this property is read.
-                                _ = parsed.port
-                        except ValueError:
-                            parsed = None
-                        if not parsed or parsed.scheme not in {"http", "https"} or not parsed.hostname:
+                        if not is_absolute_url(server.get("url"), {"http", "https"}):
                             errors.append(f"{label}.url must be an absolute HTTP(S) URL")
 
     validate_codex_manifest(plugin_dir, manifest, mcp, errors)
