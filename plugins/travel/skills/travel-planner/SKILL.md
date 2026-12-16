@@ -6,9 +6,11 @@ description: Plan trips using trvl to search flights, hotels, ground transport, 
 # Travel Planner
 
 Use the connected `trvl` MCP server and its current tool schemas for travel
-searches. If the server is unavailable, report the connection issue. The hosted
-server requires a bearer token and offers no OAuth sign-in; if calls fail as
-unauthorized, tell the user to add their trvl token in the client's MCP settings.
+searches. If the server is unavailable, report the connection issue.
+If authorization fails, ask the user to reconnect `trvl` in the client's MCP
+settings and complete shared Better Auth sign-in as the configured owner.
+Searches require `trvl:read` and changes also require `trvl:write`. Never ask
+the user to paste credentials into chat.
 
 ## Workflow
 

@@ -23,15 +23,14 @@ repositories its GitHub App tracks, including private ones. Its MCP tools are
 read-only, and it never executes repository code. For System Design Companion, ask the agent to
 create a diagram or give it an existing canvas share link to join.
 
-Travel connects to a private trvl server that requires a bearer token. The server
-offers no OAuth sign-in yet, and Agent Plugins cannot carry credentials, so the
-plugin's `trvl` connection fails with 401 Unauthorized. To use it now, get a token
-from the server's operator and add the server in your client yourself; in Claude Code:
+To connect Travel, open `trvl` in your client's MCP settings and choose
+Authenticate. Sign in through [shared Better Auth](https://auth.aranlucas.workers.dev)
+with the configured owner's account and approve the requested access.
+Searches need `trvl:read`. Changes also need `trvl:write`. Only the owner can
+use the shared travel profile, even if another account completes OAuth.
 
-```text
-claude mcp add --transport http trvl https://trvl-production.up.railway.app/mcp \
-  --header "Authorization: Bearer <token>"
-```
+If you previously added `trvl` manually, remove that entry and use the plugin's
+connection. Your OAuth client handles registration and tokens automatically.
 
 See the [roadmap](ROADMAP.md) for planned first-use and connection-recovery work.
 
