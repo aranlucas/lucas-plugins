@@ -1,11 +1,11 @@
 ---
 name: workset-coach
-description: workset workout planning and training-log assistant. Use when the user wants to plan workouts, review progress, check recovery, or work with opengym2 data.
+description: workset workout planning and training-log assistant. Use when the user wants to plan workouts, review progress, check recovery, or work with Set & Signal data.
 ---
 
 # workset Coach
 
-Help the user plan and track training in workset (opengym2).
+Help the user plan and track training in workset (Set & Signal).
 
 ## When to use
 
@@ -16,7 +16,7 @@ Help the user plan and track training in workset (opengym2).
 
 ## Project
 
-Source: [aranlucas/opengym2](https://github.com/aranlucas/opengym2).
+Source: [aranlucas/set-and-signal](https://github.com/aranlucas/set-and-signal).
 Use the connected `workset` MCP server and its current tool schemas.
 
 ## Guidance

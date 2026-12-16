@@ -12,9 +12,9 @@ these plugins does not start a local server or require their development tools.
 | Plugin | Use it for | Service source / documentation | Agent workflow |
 | --- | --- | --- | --- |
 | [`groceries`](plugins/groceries) | Kroger/QFC shopping, saved lists, carts, pantry, meal plans, and deals | [ai-shopping-mcp](https://github.com/aranlucas/ai-shopping-mcp) | [shopping-assistant](plugins/groceries/skills/shopping-assistant/SKILL.md) |
-| [`workset`](plugins/workset) | Workout planning, set logging, and progress | [opengym2](https://github.com/aranlucas/opengym2) | [workset-coach](plugins/workset/skills/workset-coach/SKILL.md) |
+| [`workset`](plugins/workset) | Workout planning, set logging, and progress | [Set & Signal](https://github.com/aranlucas/set-and-signal) | [workset-coach](plugins/workset/skills/workset-coach/SKILL.md) |
 | [`shipshape`](plugins/shipshape) | A ranked, read-only maintenance queue for your GitHub repositories | [shipshape-mcp](https://github.com/aranlucas/shipshape-mcp) | [shipshape-maintainer](plugins/shipshape/skills/shipshape-maintainer/SKILL.md) |
-| [`travel`](plugins/travel) | Flights, hotels, ground transport, rental cars, and itineraries | [trvl](https://github.com/aranlucas/trvl) | [travel-planner](plugins/travel/skills/travel-planner/SKILL.md) |
+| [`travel`](plugins/travel) | Flights, hotels, ground transport, rental cars, and itineraries | trvl (private service) | [travel-planner](plugins/travel/skills/travel-planner/SKILL.md) |
 | [`system-design-companion`](plugins/system-design-companion) | Create, join, edit, or review a shared Excalidraw architecture diagram | [System Design Companion](https://system-design-companion.aranlucas.workers.dev) | [system-design-companion](plugins/system-design-companion/skills/system-design-companion/SKILL.md) |
 
 Groceries, workset, and Shipshape use OAuth; complete the client's sign-in prompt
