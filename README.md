@@ -12,9 +12,9 @@ these plugins does not start a local server or require their development tools.
 | Plugin | Use it for | Service source / documentation | Agent workflow |
 | --- | --- | --- | --- |
 | [`groceries`](plugins/groceries) | Kroger/QFC shopping, saved lists, carts, pantry, meal plans, and deals | [ai-shopping-mcp](https://github.com/aranlucas/ai-shopping-mcp) | [shopping-assistant](plugins/groceries/skills/shopping-assistant/SKILL.md) |
-| [`workset`](plugins/workset) | Workout planning, set logging, and progress | [opengym2](https://github.com/aranlucas/opengym2) | [workset-coach](plugins/workset/skills/workset-coach/SKILL.md) |
+| [`workset`](plugins/workset) | Workout planning, set logging, and progress | [Set & Signal](https://github.com/aranlucas/set-and-signal) | [workset-coach](plugins/workset/skills/workset-coach/SKILL.md) |
 | [`shipshape`](plugins/shipshape) | A ranked, read-only maintenance queue for your GitHub repositories | [shipshape-mcp](https://github.com/aranlucas/shipshape-mcp) | [shipshape-maintainer](plugins/shipshape/skills/shipshape-maintainer/SKILL.md) |
-| [`travel`](plugins/travel) | Flights, hotels, ground transport, rental cars, and itineraries | [trvl](https://github.com/aranlucas/trvl) | [travel-planner](plugins/travel/skills/travel-planner/SKILL.md) |
+| [`travel`](plugins/travel) | Flights, hotels, ground transport, rental cars, and itineraries | trvl (private service) | [travel-planner](plugins/travel/skills/travel-planner/SKILL.md) |
 | [`system-design-companion`](plugins/system-design-companion) | Create, join, edit, or review a shared Excalidraw architecture diagram | [System Design Companion](https://system-design-companion.aranlucas.workers.dev) | [system-design-companion](plugins/system-design-companion/skills/system-design-companion/SKILL.md) |
 
 Groceries, workset, and Shipshape use OAuth; complete the client's sign-in prompt
@@ -22,6 +22,16 @@ when required. Shipshape is owner-only: it reports stored practice results for t
 repositories its GitHub App tracks, including private ones. Its MCP tools are
 read-only, and it never executes repository code. For System Design Companion, ask the agent to
 create a diagram or give it an existing canvas share link to join.
+
+Travel connects to a private trvl server that requires a bearer token. The server
+offers no OAuth sign-in yet, and Agent Plugins cannot carry credentials, so the
+plugin's `trvl` connection fails with 401 Unauthorized. To use it now, get a token
+from the server's operator and add the server in your client yourself; in Claude Code:
+
+```text
+claude mcp add --transport http trvl https://trvl-production.up.railway.app/mcp \
+  --header "Authorization: Bearer <token>"
+```
 
 See the [roadmap](ROADMAP.md) for planned first-use and connection-recovery work.
 

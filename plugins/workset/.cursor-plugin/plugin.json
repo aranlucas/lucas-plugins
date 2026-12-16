@@ -1,12 +1,12 @@
 {
   "name": "workset",
-  "version": "1.1.0",
-  "description": "workset training companion \u2014 workout planning, set-by-set logging, and progress context for opengym2.",
+  "version": "1.1.1",
+  "description": "workset training companion \u2014 workout planning, set-by-set logging, and progress context for Set & Signal.",
   "author": {
     "name": "Lucas",
     "email": "6351530+aranlucas@users.noreply.github.com"
   },
-  "homepage": "https://github.com/aranlucas/opengym2",
+  "homepage": "https://github.com/aranlucas/set-and-signal",
   "repository": "https://github.com/aranlucas/lucas-plugins",
   "license": "ISC",
   "keywords": [

@@ -1,13 +1,13 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "travel",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Travel planning with trvl - flights, hotels, ground transport, rental cars, and destinations.",
   "author": {
     "name": "Lucas",
     "email": "6351530+aranlucas@users.noreply.github.com"
   },
-  "homepage": "https://github.com/aranlucas/trvl",
+  "homepage": "https://github.com/aranlucas/lucas-plugins/tree/main/plugins/travel",
   "repository": "https://github.com/aranlucas/lucas-plugins",
   "license": "MIT",
   "keywords": ["travel", "flights", "hotels", "transport", "trvl"]
