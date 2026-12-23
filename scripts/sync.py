@@ -59,8 +59,25 @@ class Plugin:
     has_skills: bool
 
 
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate key {key!r}")
+        result[key] = value
+    return result
+
+
+def reject_constant(value):
+    raise ValueError(f"invalid JSON constant {value}")
+
+
 def load(path):
-    return json.loads(path.read_text())
+    return json.loads(
+        path.read_text(encoding="utf-8"),
+        object_pairs_hook=unique_object,
+        parse_constant=reject_constant,
+    )
 
 
 def save(path, data):
@@ -123,7 +140,7 @@ def validate_tool_inventory(plugin_dir, mcp, errors):
     label = path.relative_to(ROOT)
     try:
         inventory = load(path)
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         errors.append(f"{label}: invalid JSON: {exc}")
         return None
     if not isinstance(inventory, dict) or not inventory:
@@ -164,7 +181,7 @@ def validate_codex_manifest(plugin_dir, manifest, mcp, errors):
     label = path.relative_to(ROOT)
     try:
         codex = load(path)
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         errors.append(f"{label}: invalid JSON: {exc}")
         return
 
@@ -208,7 +225,7 @@ def validate_plugin(name, plugin_dir, errors, entry, source):
 
     try:
         manifest = load(manifest_path)
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         errors.append(f"{manifest_path.relative_to(ROOT)}: invalid JSON: {exc}")
         return
 
@@ -234,7 +251,7 @@ def validate_plugin(name, plugin_dir, errors, entry, source):
     if cursor_path.exists():
         try:
             cursor_config = load(cursor_path)
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, ValueError) as exc:
             errors.append(f"{cursor_path.relative_to(ROOT)}: invalid JSON: {exc}")
         else:
             if not isinstance(cursor_config, dict):
@@ -251,10 +268,8 @@ def validate_plugin(name, plugin_dir, errors, entry, source):
     if mcp_path.exists():
         try:
             mcp = load(mcp_path)
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, ValueError) as exc:
             errors.append(f"{mcp_path.relative_to(ROOT)}: invalid JSON: {exc}")
-            mcp = None
-
         else:
             if not isinstance(mcp, dict):
                 errors.append(f"{mcp_path.relative_to(ROOT)}: must be an object")
@@ -469,7 +484,7 @@ def main(argv=None):
     canonical_path = ROOT / "marketplace.json"
     try:
         marketplace = load(canonical_path)
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"invalid marketplace.json: {exc}", file=sys.stderr)
         return 1
 

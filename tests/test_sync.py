@@ -357,6 +357,27 @@ class SyncScriptTests(unittest.TestCase):
                     self.assertNotIn("Traceback", result.stderr)
                     self.assertEqual(before, self.snapshot_generated_files())
 
+    def test_rejects_ambiguous_or_invalid_mcp_json_before_writes(self):
+        target = self.root / "plugins/travel/mcp.json"
+        original = target.read_bytes()
+        for content, diagnostic in (
+            (original.replace(b'"url":', b'"url": "https://other.invalid/mcp", "url":'),
+             "duplicate key 'url'"),
+            (original.replace(b'"url":', b'"extra": NaN, "url":'),
+             "invalid JSON constant NaN"),
+            (b"\xff", "invalid JSON"),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                target.write_bytes(content)
+                for args in (("--check",), ()):
+                    before = self.snapshot_generated_files()
+                    result = self.run_sync(*args)
+                    self.assertEqual(result.returncode, 1, result.stdout)
+                    self.assertIn("plugins/travel/mcp.json: invalid JSON", result.stderr)
+                    self.assertIn(diagnostic, result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
+                    self.assertEqual(self.snapshot_generated_files(), before)
+
     def test_rejects_malformed_portable_mcp_without_writes(self):
         target = self.root / "plugins/travel/mcp.json"
         schema = json.loads(target.read_text())["$schema"]
