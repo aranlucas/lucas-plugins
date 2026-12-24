@@ -25,7 +25,7 @@ Preconditions: the shell and baseline from [README.md](README.md).
    done 2>&1 | tee "$EVIDENCE/install.txt"
    ```
 
-2. Compare what was installed with this checkout. Expect `versions match` and `files match`.
+2. Compare what was installed with this checkout. Expect `versions match` and `files match`. `files match` counts only after `versions match`, which shows that every plugin is there.
 
    ```sh
    jq -r '.plugins | to_entries[] | .key + " " + .value[0].version' "$RUN/home/config/plugins/installed_plugins.json" | sort > "$RUN/got"
