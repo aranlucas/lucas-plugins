@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Verify the Lucas Plugins marketplace the way a user gets it. Adds this checkout as a marketplace in an isolated Claude Code config, installs every plugin, and checks that each MCP address answers. Use after changing a manifest, `mcp.json`, a skill or `scripts/sync.py`. Skip for changes to repo docs or tests only.
+description: Verify the Lucas Plugins marketplace the way a user gets it. Adds this checkout as a marketplace in an isolated Claude Code config, installs every plugin, and checks that each MCP address answers. Use after changing a manifest, `mcp.json`, a skill or `scripts/sync.ts`. Skip for changes to repo docs or tests only.
 ---
 
 # Verify the plugin marketplace
@@ -9,10 +9,10 @@ description: Verify the Lucas Plugins marketplace the way a user gets it. Adds t
 
 ## Launch
 
-Needs Python 3, `jq`, `curl` and the `claude` CLI. No secrets, no ports, no sign-in. `CLAUDE_CONFIG_DIR` keeps your own Claude Code setup untouched, so do not skip it. Run everything in one shell, from the repo root.
+Needs Node 24, `jq`, `curl` and the `claude` CLI. No secrets, no ports, no sign-in. `CLAUDE_CONFIG_DIR` keeps your own Claude Code setup untouched, so do not skip it. Run everything in one shell, from the repo root.
 
 ```sh
-python3 scripts/sync.py --check
+node scripts/sync.ts --check
 OUT=$(mktemp -d); export CLAUDE_CONFIG_DIR=$OUT/claude; mkdir "$OUT/claude"
 claude plugin validate . && claude plugin marketplace add "$PWD"
 ```
@@ -45,7 +45,7 @@ Then try to break it, in a copy:
 
 ```sh
 git clone -q . "$OUT/copy" && cd "$OUT/copy"
-sync() { python3 scripts/sync.py "$@"; echo "exit $?"; git checkout -q .; }
+sync() { node scripts/sync.ts "$@"; echo "exit $?"; git checkout -q .; }
 jq '.version = "9.9.9"' plugins/travel/plugin.json > "$OUT/p" && cp "$OUT/p" plugins/travel/plugin.json; sync             # 4
 echo 'Use `buy_everything`.' >> plugins/groceries/skills/shopping-assistant/SKILL.md; sync --check                       # 5
 echo '{"mcpServers":{}}' > plugins/travel/.mcp.json; sync --check                                                        # 6
@@ -56,7 +56,7 @@ cd - > /dev/null
 4. A version that differs from the catalog exits 1 and writes nothing.
 5. A skill that names a tool the server does not have exits 1.
 6. A hand-edited generated file exits 1 as out of date.
-7. Broken JSON exits 1 with the file name, not a traceback.
+7. Broken JSON exits 1 with the file name, not a stack trace.
 
 Signing in, and any tool call on groceries, travel, workset or shipshape, uses a real account. Carts, bookings and logs are real. Ask first.
 

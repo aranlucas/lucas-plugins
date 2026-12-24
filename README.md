@@ -77,7 +77,7 @@ tools change, update the list from its source, then fix the skills that fail.
 Write response fields and other non-tool values without backticked snake_case.
 
 ```bash
-python3 scripts/sync.py
+node scripts/sync.ts
 make -k -j2 ci
 ```
 
@@ -85,11 +85,11 @@ Sync generates the Claude and Cursor catalogs and plugin manifests, plus Claude
 `.mcp.json` mirrors. Edit the portable inputs, then run sync and review the diff.
 `make validate` reports drift without repairing it. GitHub Actions uses the
 same GNU Make command as local CI to run validation and tests in parallel.
-Hosted checkout, Python setup, and checks share a 35-second budget.
+Hosted checkout, Node setup, and checks share a 35-second budget.
 System Design Companion's `.codex-plugin/plugin.json` is maintained separately.
 
 Install hk 2.15 or newer and run `hk install` once after cloning. Pre-commit
-trims trailing whitespace in staged Python and configuration files and checks
+trims trailing whitespace in staged TypeScript and configuration files and checks
 manifest drift when relevant files change. Pre-push runs the full CI check on
 the committed tree of each outgoing branch.
 
