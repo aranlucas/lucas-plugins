@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Verify the Lucas Plugins marketplace the way a user gets it. Adds this checkout as a marketplace in an isolated Claude Code config, installs every plugin, and checks that each MCP address answers. Use after changing a manifest, `mcp.json`, a skill or `scripts/sync.py`. Skip for changes to repo docs or tests only.
+description: Verify the Lucas Plugins marketplace the way a user gets it. Adds this checkout as a marketplace in an isolated Claude Code config, installs every plugin, checks that each one contacts its MCP address on a local stand-in, and breaks manifests in a copy. Use after changing a manifest, `mcp.json`, a skill or `scripts/sync.py`. Skip for changes to repo docs or tests only.
 ---
 
 # Verify the plugin marketplace
@@ -9,63 +9,50 @@ description: Verify the Lucas Plugins marketplace the way a user gets it. Adds t
 
 ## Launch
 
-Needs Python 3, `jq`, `curl` and the `claude` CLI. No secrets, no ports, no sign-in. `CLAUDE_CONFIG_DIR` keeps your own Claude Code setup untouched, so do not skip it. Run everything in one shell, from the repo root.
+Needs Python 3, `jq` and the `claude` CLI. No secrets and no sign-in. Run everything in one shell, from the repo root. Two runs can go side by side.
+
+`cl` runs Claude Code with a temporary home and config folder, so your own setup is neither read nor changed. Never call `claude plugin` without it.
 
 ```sh
-python3 scripts/sync.py --check
-OUT=$(mktemp -d); export CLAUDE_CONFIG_DIR=$OUT/claude; mkdir "$OUT/claude"
-claude plugin validate . && claude plugin marketplace add "$PWD"
+RUN=$(mktemp -d) && EVIDENCE=${VERIFY_EVIDENCE:-$(mktemp -d)} && REPO=$PWD && mkdir "$RUN/home" "$RUN/work" && echo "evidence: $EVIDENCE"
+cl() { env HOME="${RUN:?}/home" CLAUDE_CONFIG_DIR="${RUN:?}/home/config" DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 claude "$@" < /dev/null; }
+snap() { { git -C "$REPO" status --porcelain; git -C "$REPO" diff --binary; } | shasum; }; BEFORE=$(snap)
+python3 scripts/sync.py --check && cl plugin validate . && cl plugin marketplace add "$REPO" && echo ready
 ```
 
-Ready when the marketplace is added. A warning about `metadata.targets` is known: Claude Code ignores that field.
+Ready when it prints `ready`.
+
+## Doctor
+
+Read-only. Expect the commit you mean to test, the tool versions, and `this checkout`: the isolated config has one marketplace, and it points here.
+
+```sh
+git log -1 --format='%h %s'; git status --short; python3 --version; jq --version; cl --version
+[ "$(jq -r '.[].installLocation' "$RUN/home/config/plugins/known_marketplaces.json")" = "$REPO" ] && echo 'this checkout'
+```
 
 ## Drive
 
-1. Install every plugin in the catalog. Each one succeeds, the versions match `marketplace.json`, and each shows its skill and its MCP server.
+Run all three, in this order. [features/README.md](features/README.md) holds the baseline and proof rules.
 
-```sh
-for p in $(jq -r '.plugins[].name' marketplace.json); do
-  claude plugin validate "plugins/$p" | tail -1; claude plugin install "$p@lucas-plugins"
-  claude plugin details "$p" | grep -E "^$p|Skills|MCP servers"
-done
-jq -r '.plugins[] | .name + " " + .version' marketplace.json
-```
+- [features/install.md](features/install.md): add the marketplace and install every plugin.
+- [features/mcp-connection.md](features/mcp-connection.md): each installed plugin contacts its own address, on a local stand-in.
+- [features/sync.md](features/sync.md): bad manifests are refused before anything is written.
 
-2. Every MCP address answers. This sends no token and calls no tool. All five answered `401` when this was written, which means the server is up and wants a sign-in. `404`, `000` or `5xx` means the plugin is broken for users.
+For a changed `SKILL.md`, also read it as the agent that gets it: each step can be done with the tools it names.
 
-```sh
-for f in plugins/*/mcp.json; do for url in $(jq -r '.mcpServers[].url' $f); do
-  echo "$(curl -s -m 20 -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' $url) $f $url"
-done; done
-```
+## Evidence
 
-3. Read the changed `SKILL.md` as the agent that gets it: each step can be done with the tools it names.
-
-Then try to break it, in a copy:
-
-```sh
-git clone -q . "$OUT/copy" && cd "$OUT/copy"
-sync() { python3 scripts/sync.py "$@"; echo "exit $?"; git checkout -q .; }
-jq '.version = "9.9.9"' plugins/travel/plugin.json > "$OUT/p" && cp "$OUT/p" plugins/travel/plugin.json; sync             # 4
-echo 'Use `buy_everything`.' >> plugins/groceries/skills/shopping-assistant/SKILL.md; sync --check                       # 5
-echo '{"mcpServers":{}}' > plugins/travel/.mcp.json; sync --check                                                        # 6
-echo '{bad' > plugins/travel/mcp.json; sync                                                                              # 7
-cd - > /dev/null
-```
-
-4. A version that differs from the catalog exits 1 and writes nothing.
-5. A skill that names a tool the server does not have exits 1.
-6. A hand-edited generated file exits 1 as out of date.
-7. Broken JSON exits 1 with the file name, not a traceback.
-
-Signing in, and any tool call on groceries, travel, workset or shipshape, uses a real account. Carts, bookings and logs are real. Ask first.
+`$EVIDENCE` holds `install.txt`, `mcp.txt` and `sync.txt` with what each command printed, and `requests.txt` with every request the stand-in received.
 
 ## Clean up
 
 ```sh
-unset CLAUDE_CONFIG_DIR; rm -rf "${OUT:?}"
+[ -z "${STUB:-}" ] || { kill "$STUB"; wait "$STUB" 2> /dev/null; }
+cd "$REPO"; [ "$BEFORE" = "$(snap)" ] && echo 'checkout unchanged'
+rm -rf "${RUN:?}"; ls "$EVIDENCE"; echo "evidence kept: $EVIDENCE"
 ```
 
 ## Report
 
-Give the install result per plugin, the status code per address, and the result of each break attempt. Say that sign-in and tool calls were not tested, and that Cursor was not opened.
+Give the install result per plugin, the connection line per server, and the result of each break attempt. Say that the real servers, sign-in and tool calls were not tested, and that Cursor and Codex were not opened. Those servers hold real carts, bookings and logs, so ask before you use them.
