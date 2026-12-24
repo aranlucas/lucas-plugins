@@ -1,27 +1,9 @@
-## Scripts: native first
+# Agent notes
 
-Before adding a script file (`scripts/`, `bin/`, `tools/`, root `*.sh|*.py|*.mjs`) or a package script that runs one, take the first rung that works:
-
-1. A flag or subcommand of a tool the repo already uses (`<tool> --help`).
-2. Declarative config for that tool (`marketplace.json`, `plugins/*/plugin.json`, `plugins/*/mcp.json`, `.github/workflows/ci.yml`).
-3. A maintained plugin for that tool.
-4. A one-line GitHub Actions `run` step that calls a native command.
-5. A test in the existing runner (Python `unittest`), for anything that asserts.
-6. A custom script, only for behavior specific to this repo. Its first comment names the native rung it couldn't use and why. It has a test in the existing runner, and the PR that adds it quotes that comment.
-
-## Code: libraries first
-
-Before hand-writing general-purpose code, use a well-maintained library: actively released, widely adopted, typed, and a fit for this stack. Reach for one already in the dependencies first. Write custom code for domain logic and for the glue no library covers. A PR that adds a dependency says why it was picked; a PR that hand-writes something a library covers names the library and why it didn't fit.
-
-- Manifest JSON parsing and serialization → Python standard-library `json`.
-- CLI arguments → Python standard-library `argparse`.
-- Manifest paths and MCP URLs → Python standard-library `pathlib` and `urllib.parse`.
-
-## Tests: behavior first
-
-- Before adding a test, name the specific behavior it protects, a credible mistake it would catch, and an independently justified expected result.
-- Prefer small, fast, reliable tests whose failures identify the broken behavior. Use integration/E2E tests for interactions isolated tests cannot establish.
-- Do not reproduce implementation logic in assertions or mocks.
-- Protect observable contracts so tests survive behavior-preserving refactors.
-- Distinguish temporary development scaffolding from checks worth maintaining.
+- Verify with `make -k -j2 ci`.
+- Claude and Cursor manifests and catalogs are generated. Edit the portable inputs (see README), then run `python3 scripts/sync.py`.
+- Use the Python standard library: `json` for manifests, `argparse` for arguments, `pathlib` and `urllib.parse` for paths and URLs. Tests use `unittest`.
+- A new script (`scripts/`, `bin/`, `tools/`, root scripts) is the last resort. First try a flag of a tool already in use, then its declarative config, a maintained plugin, a one-line workflow step, or a test in the existing runner. A custom script's first comment names the native option that could not do it and why. It has a test, and its PR quotes that comment.
+- For general-purpose code, use a well-maintained, typed library, starting with existing dependencies. A PR that adds a dependency says why; a PR that hand-writes what a library covers names the library and why it did not fit.
+- Each test names a specific behavior, a credible mistake it catches, and an independently justified expected result. Test contracts, not internal structure, and do not repeat implementation logic in assertions or mocks.
 - Never delete or weaken a failing test just to make the suite pass.
