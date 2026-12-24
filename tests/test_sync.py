@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import shutil
 import subprocess
@@ -5,9 +7,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPOSITORY_ROOT / "scripts"))
+import sync  # noqa: E402
+
 PLUGIN_NAMES = tuple(
     entry["name"]
     for entry in json.loads((REPOSITORY_ROOT / "marketplace.json").read_text())["plugins"]
@@ -42,12 +48,17 @@ class SyncScriptTests(unittest.TestCase):
         self.temp_dir.cleanup()
 
     def run_sync(self, *args):
-        return subprocess.run(
-            [sys.executable, str(self.root / "scripts/sync.py"), *args],
-            cwd=self.root,
-            capture_output=True,
-            text=True,
-            check=False,
+        # In-process: starting an interpreter per call dominated the suite's runtime.
+        # An uncaught exception propagates and fails the test.
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with (
+            mock.patch.object(sync, "ROOT", self.root.resolve()),
+            contextlib.redirect_stdout(stdout),
+            contextlib.redirect_stderr(stderr),
+        ):
+            returncode = sync.main(args)
+        return subprocess.CompletedProcess(
+            args, returncode, stdout.getvalue(), stderr.getvalue()
         )
 
     def snapshot_generated_files(self):
@@ -55,6 +66,20 @@ class SyncScriptTests(unittest.TestCase):
             path: (self.root / path).read_bytes()
             for path in GENERATED_FILES
         }
+
+    def test_command_line_exit_status_reports_stale_artifacts(self):
+        # CI relies on the process status, which in-process calls cannot observe.
+        catalog = self.root / ".cursor-plugin/marketplace.json"
+        original = catalog.read_bytes()
+        catalog.write_text("{}")
+        for args, status in ((("--check",), 1), ((), 0), (("--check",), 0)):
+            with self.subTest(args=args, status=status):
+                result = subprocess.run(
+                    [sys.executable, str(self.root / "scripts/sync.py"), *args],
+                    cwd=self.root, capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode, status, result.stderr)
+        self.assertEqual(catalog.read_bytes(), original)
 
     def test_rejects_codex_manifest_drift_without_writes(self):
         path = self.root / "plugins/system-design-companion/.codex-plugin/plugin.json"
