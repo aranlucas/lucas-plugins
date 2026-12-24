@@ -8,11 +8,7 @@
   "metadata": {
     "description": "Food, gym, engineering, and travel Agent Plugins",
     "version": "0.8.1",
-    "pluginRoot": "./plugins",
-    "targets": [
-      "claude-code",
-      "cursor"
-    ]
+    "pluginRoot": "./plugins"
   },
   "plugins": [
     {
