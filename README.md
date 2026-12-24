@@ -17,10 +17,10 @@ these plugins does not start a local server or require their development tools.
 | [`travel`](plugins/travel) | Flights, hotels, ground transport, rental cars, and itineraries | trvl (private service) | [travel-planner](plugins/travel/skills/travel-planner/SKILL.md) |
 | [`system-design-companion`](plugins/system-design-companion) | Create, join, edit, or review a shared Excalidraw architecture diagram | [System Design Companion](https://system-design-companion.aranlucas.workers.dev) | [system-design-companion](plugins/system-design-companion/skills/system-design-companion/SKILL.md) |
 
-Groceries, workset, and Shipshape use OAuth; complete the client's sign-in prompt
-when required. Shipshape and Travel are owner-only. To connect Travel, open `trvl`
-in your client's MCP settings and choose Authenticate. If you previously added
-`trvl` manually, remove that entry first.
+Groceries, workset, Shipshape, and System Design Companion use OAuth; complete the
+client's sign-in prompt when required. Shipshape and Travel are owner-only. To
+connect Travel, open `trvl` in your client's MCP settings and choose Authenticate.
+If you previously added `trvl` manually, remove that entry first.
 
 ## Install
 

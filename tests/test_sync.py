@@ -318,6 +318,11 @@ class SyncScriptTests(unittest.TestCase):
         )
         self.assertEqual(self.run_sync("--check").returncode, 0)
 
+    def test_claude_catalog_metadata_uses_only_fields_claude_code_reads(self):
+        # `claude plugin validate` warns about any other field and ignores it.
+        catalog = json.loads((self.root / ".claude-plugin/marketplace.json").read_text())
+        self.assertLessEqual(set(catalog["metadata"]), {"description", "version", "pluginRoot"})
+
     def test_claude_manifests_declare_the_default_skill_directory(self):
         for plugin in PLUGIN_NAMES:
             manifest = json.loads(
