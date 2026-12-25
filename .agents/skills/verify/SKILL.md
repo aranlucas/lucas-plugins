@@ -14,7 +14,7 @@ Needs Python 3, `jq` and the `claude` CLI. No secrets and no sign-in. Run everyt
 `cl` runs Claude Code with a temporary home and config folder, so your own setup is neither read nor changed. Never call `claude plugin` without it.
 
 ```sh
-RUN=$(mktemp -d) && EVIDENCE=${VERIFY_EVIDENCE:-$(mktemp -d)} && REPO=$PWD && mkdir "$RUN/home" "$RUN/work" && echo "evidence: $EVIDENCE"
+RUN=$(mktemp -d) && : > "$RUN/.verify-run" && EVIDENCE=${VERIFY_EVIDENCE:-$(mktemp -d)} && REPO=$PWD && mkdir "$RUN/home" "$RUN/work" && echo "evidence: $EVIDENCE"
 cl() { env HOME="${RUN:?}/home" CLAUDE_CONFIG_DIR="${RUN:?}/home/config" DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 claude "$@" < /dev/null; }
 snap() { { git -C "$REPO" status --porcelain; git -C "$REPO" diff --binary; } | shasum; }; BEFORE=$(snap)
 python3 scripts/sync.py --check && cl plugin validate . && cl plugin marketplace add "$REPO" && echo ready
@@ -50,7 +50,7 @@ For a changed `SKILL.md`, also read it as the agent that gets it: each step can 
 ```sh
 [ -z "${STUB:-}" ] || { kill "$STUB"; wait "$STUB" 2> /dev/null; }
 cd "$REPO"; [ "$BEFORE" = "$(snap)" ] && echo 'checkout unchanged'
-rm -rf "${RUN:?}"; ls "$EVIDENCE"; echo "evidence kept: $EVIDENCE"
+[ -f "${RUN:?}/.verify-run" ] && rm -rf "$RUN"; ls "$EVIDENCE"; echo "evidence kept: $EVIDENCE"
 ```
 
 ## Report
