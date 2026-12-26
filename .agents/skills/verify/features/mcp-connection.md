@@ -18,7 +18,9 @@ Preconditions: the shell and baseline from [README.md](README.md). This uses its
 1. Start a stand-in on a free port. It speaks just enough MCP to connect, offers no tools, and writes down each request. Expect `stand-in up`.
 
    ```sh
-   (exec python3 -c 'import json, sys
+   start_stub() {
+   owned check && [ -z "$STUB" ] || return 1
+   (cd "$RUN" && exec python3 -c 'import json, sys
    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
    class H(BaseHTTPRequestHandler):
        protocol_version = "HTTP/1.1"
@@ -30,8 +32,11 @@ Preconditions: the shell and baseline from [README.md](README.md). This uses its
        def answer(self, code, body):
            self.send_response(code); self.send_header("content-type", "application/json"); self.send_header("content-length", str(len(body))); self.end_headers(); self.wfile.write(body)
        def log_message(self, *args): pass
-   s = ThreadingHTTPServer(("127.0.0.1", 0), H); open(sys.argv[1], "w").write(str(s.server_port) + "\n"); s.serve_forever()' "$RUN/port") > "$EVIDENCE/requests.txt" 2> "$EVIDENCE/stand-in.log" < /dev/null & STUB=$!
-   until [ -s "$RUN/port" ] || ! kill -0 "$STUB"; do sleep 0.2; done; P=$(cat "$RUN/port") && echo "stand-in up"
+   s = ThreadingHTTPServer(("127.0.0.1", 0), H); open(sys.argv[1], "w").write(str(s.server_port) + "\n"); s.serve_forever()' "$RUN/port") 9< "$RUN/.verify-run" > "$EVIDENCE/requests.txt" 2> "$EVIDENCE/stand-in.log" < /dev/null & STUB=$! ; SAVED_STUB=$STUB
+   for i in {1..50}; do [ -s "$RUN/port" ] && break; sleep .2; done
+   P=$(cat "$RUN/port") && owned ready && echo "stand-in up"
+   }
+   start_stub
    ```
 
 2. Point a copy at it, one path per plugin, and send `travel` to a closed port. Install from the copy. Expect `sync: emitted` and one success line per plugin. `STOP` means nothing was installed: fix the copy and start again. The copy holds only files that Git knows, so `git add` a new plugin first.
