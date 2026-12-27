@@ -3,19 +3,19 @@
 [![Validation](https://img.shields.io/github/actions/workflow/status/aranlucas/lucas-plugins/ci.yml?branch=main&label=manifests)](https://github.com/aranlucas/lucas-plugins/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A marketplace of remote MCP connections and skills for Claude Code, Cursor,
-and compatible Agent Plugins v1 clients. The services run elsewhere; installing
-these plugins does not start a local server or require their development tools.
+Install the grocery, workout, travel, repository maintenance and whiteboard tools you need in Claude Code, Cursor or a compatible Agent Plugins v1 client. Each plugin connects to a remote MCP service. You can use it without running a server locally.
+
+![Five plug-in cartridges marked with a basket, barbell, plane, wrench and diagram.](assets/plugins.jpg)
 
 ## Available plugins
 
 | Plugin | Use it for | Service source / documentation | Agent workflow |
 | --- | --- | --- | --- |
-| [`groceries`](plugins/groceries) | Kroger/QFC shopping, saved lists, carts, pantry, meal plans, and deals | [ai-shopping-mcp](https://github.com/aranlucas/ai-shopping-mcp) | [shopping-assistant](plugins/groceries/skills/shopping-assistant/SKILL.md) |
+| [`groceries`](plugins/groceries) | Kroger/QFC shopping, saved lists, carts, pantry, meal plans, and deals | [grocery-shopping-mcp](https://github.com/aranlucas/grocery-shopping-mcp) | [shopping-assistant](plugins/groceries/skills/shopping-assistant/SKILL.md) |
 | [`workset`](plugins/workset) | Workout planning, set logging, and progress | [Set & Signal](https://github.com/aranlucas/set-and-signal) | [workset-coach](plugins/workset/skills/workset-coach/SKILL.md) |
 | [`shipshape`](plugins/shipshape) | A ranked, read-only maintenance queue for your GitHub repositories | [shipshape-mcp](https://github.com/aranlucas/shipshape-mcp) | [shipshape-maintainer](plugins/shipshape/skills/shipshape-maintainer/SKILL.md) |
 | [`travel`](plugins/travel) | Flights, hotels, ground transport, rental cars, and itineraries | trvl (private service) | [travel-planner](plugins/travel/skills/travel-planner/SKILL.md) |
-| [`system-design-companion`](plugins/system-design-companion) | Create, join, edit, or review a shared Excalidraw architecture diagram | [System Design Companion](https://system-design-companion.aranlucas.workers.dev) | [system-design-companion](plugins/system-design-companion/skills/system-design-companion/SKILL.md) |
+| [`system-design-companion`](plugins/system-design-companion) | Create, join, edit, or review a shared Excalidraw architecture diagram | [System Design Companion](https://design.lucasarango.space) | [system-design-companion](plugins/system-design-companion/skills/system-design-companion/SKILL.md) |
 
 Groceries, workset, Shipshape, and System Design Companion use OAuth; complete the
 client's sign-in prompt when required. Shipshape and Travel are owner-only. To

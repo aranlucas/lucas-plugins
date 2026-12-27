@@ -3,7 +3,7 @@
   "mcpServers": {
     "system-design-companion": {
       "type": "streamable-http",
-      "url": "https://system-design-companion.aranlucas.workers.dev/mcp"
+      "url": "https://design.lucasarango.space/mcp"
     }
   }
 }

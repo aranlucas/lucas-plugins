@@ -6,7 +6,7 @@
     "name": "Lucas",
     "email": "6351530+aranlucas@users.noreply.github.com"
   },
-  "homepage": "https://system-design-companion.aranlucas.workers.dev",
+  "homepage": "https://design.lucasarango.space",
   "repository": "https://github.com/aranlucas/lucas-plugins",
   "license": "MIT",
   "keywords": [
@@ -19,7 +19,7 @@
   "mcpServers": {
     "system-design-companion": {
       "type": "http",
-      "url": "https://system-design-companion.aranlucas.workers.dev/mcp"
+      "url": "https://design.lucasarango.space/mcp"
     }
   },
   "interface": {
