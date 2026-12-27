@@ -3,7 +3,7 @@
   "mcpServers": {
     "trvl": {
       "type": "streamable-http",
-      "url": "https://trvl-production.up.railway.app/mcp"
+      "url": "https://trvl.lucasarango.space/mcp"
     }
   }
 }

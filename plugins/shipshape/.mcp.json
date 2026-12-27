@@ -2,7 +2,7 @@
   "mcpServers": {
     "shipshape": {
       "type": "streamable-http",
-      "url": "https://shipshape-mcp.aranlucas.workers.dev/mcp"
+      "url": "https://shipshape.lucasarango.space/mcp"
     }
   }
 }

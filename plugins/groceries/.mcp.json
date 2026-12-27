@@ -2,7 +2,7 @@
   "mcpServers": {
     "groceries": {
       "type": "streamable-http",
-      "url": "https://ai-meal-planner-mcp.aranlucas.workers.dev/mcp"
+      "url": "https://meals.lucasarango.space/mcp"
     }
   }
 }
