@@ -1,6 +1,6 @@
 # Sync
 
-`scripts/sync.py` checks the portable manifests and writes the Claude and Cursor files from them. A maintainer runs it after each edit.
+`scripts/sync.ts` checks the portable manifests and writes the Claude and Cursor files from them. A maintainer runs it after each edit.
 
 ## Sub-features
 
@@ -10,7 +10,7 @@
 
 ## How to get to it (user POV)
 
-Edit a plugin's `plugin.json`, `mcp.json` or skill, then run `python3 scripts/sync.py`.
+Edit a plugin's `plugin.json`, `mcp.json` or skill, then run `node scripts/sync.ts`.
 
 ## Driving it with a shell
 
@@ -21,7 +21,7 @@ Preconditions: the shell and baseline from [README.md](README.md). Every step ge
    ```sh
    try() { (T=$(mktemp -d "${RUN:?}/try.XXXXXX") && git ls-files | tar -cf - -T - | tar -xf - -C "$T" && cd "$T" || exit 9
      echo "== $1"; eval "$1"; sums() { find . -type f ! -path '*/__pycache__/*' -exec shasum {} + | sort; }; sums > "$T.a"
-     python3 -B scripts/sync.py ${2:+"$2"}; echo "exit $?"; sums > "$T.b"; diff "$T.a" "$T.b" > "$T.d" && echo 'wrote nothing' || grep '^>' "$T.d" | cut -c45-) 2>&1 | tee -a "$EVIDENCE/sync.txt"; }
+     node scripts/sync.ts ${2:+"$2"}; echo "exit $?"; sums > "$T.b"; diff "$T.a" "$T.b" > "$T.d" && echo 'wrote nothing' || grep '^>' "$T.d" | cut -c45-) 2>&1 | tee -a "$EVIDENCE/sync.txt"; }
    edit() { jq "$2" "$1" > "${1}.new" && mv "${1}.new" "$1"; }
    ```
 
