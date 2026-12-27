@@ -46,7 +46,7 @@ Preconditions: the shell and baseline from [README.md](README.md). This uses its
     git -C "$REPO" diff --binary HEAD | git apply --allow-empty
     for d in plugins/*/; do n=$(basename "$d"); u="http://127.0.0.1:$P/$n"; [ "$n" = travel ] && u=http://127.0.0.1:1/travel
       for f in "$d/mcp.json" "$d/.codex-plugin/plugin.json"; do [ ! -f "$f" ] || { jq --arg u "$u" '.mcpServers |= map_values(.url = $u)' "$f" > "$RUN/t" && cp "$RUN/t" "$f"; }; done; done
-    python3 scripts/sync.py)
+    node scripts/sync.ts)
    mcp() { (mkdir -p "$RUN/mcp/home"; cd "$RUN/work" && RUN="$RUN/mcp" && cl "$@"); }
    local_only() { ls "$RUN"/copy/plugins/*/.mcp.json > /dev/null && [ "$(cat "$RUN"/copy/plugins/*/.mcp.json | grep -c '"url"')" = "$(jq '.plugins | length' marketplace.json)" ] && ! grep -h '"url"' "$RUN"/copy/plugins/*/.mcp.json | grep -v 'http://127.0.0.1:'; }
    if local_only; then mcp plugin marketplace add "$RUN/copy"; jq -r '.plugins[].name' marketplace.json | while read -r p; do mcp plugin install "$p@lucas-plugins" | tail -1; done

@@ -4,7 +4,7 @@
 | --- | --- |
 | [install.md](install.md) | The marketplace and its plugins as Claude Code installs them |
 | [mcp-connection.md](mcp-connection.md) | An installed plugin contacts the server in its manifest |
-| [sync.md](sync.md) | `scripts/sync.py`: what it writes, and what it refuses |
+| [sync.md](sync.md) | `scripts/sync.ts`: what it writes, and what it refuses |
 
 ## Baseline
 

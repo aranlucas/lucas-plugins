@@ -50,7 +50,7 @@ Edit `marketplace.json` and each plugin's `plugin.json`, `mcp.json`, and optiona
 `cursor.json` (`displayName`), then generate the client manifests and run the checks:
 
 ```bash
-python3 scripts/sync.py
+node scripts/sync.ts
 make -k -j2 ci
 ```
 

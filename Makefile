@@ -1,10 +1,11 @@
-PYTHON ?= python3
+NODE ?= node
 
 .PHONY: ci validate test
 ci: validate test
 
 validate:
-	$(PYTHON) scripts/sync.py --check
+	$(NODE) scripts/sync.ts --check
 
 test:
-	$(PYTHON) -m unittest discover --start-directory tests --pattern 'test_*.py'
+	$(NODE) --test 'tests/*.test.ts'
+	python3 -m unittest discover -s tests

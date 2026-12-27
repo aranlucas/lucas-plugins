@@ -8,12 +8,12 @@ hooks {
     stash = "git"
     steps {
       ["trim-whitespace"] = (Builtins.trailing_whitespace) {
-        glob = List("*.py", "*.json", "*.yml", "*.pkl")
+        glob = List("*.ts", "*.json", "*.yml", "*.pkl")
       }
       ["validate-manifests"] {
         depends = "trim-whitespace"
         check = "make validate"
-        glob = List("*.json", "plugins/**", "scripts/**", "Makefile")
+        glob = List("*.json", "plugins/**", "scripts/**", "tests/**", "Makefile")
       }
     }
   }

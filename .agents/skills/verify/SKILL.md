@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Verify the Lucas Plugins marketplace the way a user gets it. Adds this checkout as a marketplace in an isolated Claude Code config, installs every plugin, checks that each one contacts its MCP address on a local stand-in, and breaks manifests in a copy. Use after changing a manifest, `mcp.json`, a skill or `scripts/sync.py`. Skip for changes to repo docs or tests only.
+description: Verify the Lucas Plugins marketplace the way a user gets it. Adds this checkout as a marketplace in an isolated Claude Code config, installs every plugin, checks that each one contacts its MCP address on a local stand-in, and breaks manifests in a copy. Use after changing a manifest, `mcp.json`, a skill or `scripts/sync.ts`. Skip for changes to repo docs or tests only.
 ---
 
 # Verify the plugin marketplace
@@ -11,7 +11,7 @@ description: Verify the Lucas Plugins marketplace the way a user gets it. Adds t
 
 Use `ps` and `lsof` in the same shell throughout. Each server holds the run marker open on descriptor 9. Stop on any error. If ownership cannot be checked, keep the directories and retry after restoring inspection.
 
-Needs Python 3, `jq` and the `claude` CLI. No secrets and no sign-in. Run everything in one shell, from the repo root. Two runs can go side by side.
+Needs Node.js 24, Python 3, `jq` and the `claude` CLI. No secrets and no sign-in. Run everything in one shell, from the repo root. Two runs can go side by side.
 
 `cl` runs Claude Code with a temporary home and config folder, so your own setup is neither read nor changed. Never call `claude plugin` without it.
 
@@ -86,7 +86,7 @@ PYTHON
 if prepare; then
 cl() { env HOME="${RUN:?}/home" CLAUDE_CONFIG_DIR="${RUN:?}/home/config" DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 claude "$@" < /dev/null; }
 snap() { { git -C "$REPO" status --porcelain; git -C "$REPO" diff --binary; } | shasum; }; BEFORE=$(snap)
-python3 scripts/sync.py --check && cl plugin validate . && cl plugin marketplace add "$REPO" && echo ready
+node scripts/sync.ts --check && cl plugin validate . && cl plugin marketplace add "$REPO" && echo ready
 else echo "STOP: setup failed"; false; fi
 ```
 
@@ -97,7 +97,7 @@ Ready when it prints `ready`.
 Read-only. Expect the commit you mean to test, the tool versions, and `this checkout`: the isolated config has one marketplace, and it points here.
 
 ```sh
-owned check && git --no-pager log -1 --format='%h %s' && git status --short && python3 --version && jq --version && cl --version &&
+owned check && git --no-pager log -1 --format='%h %s' && git status --short && node --version && python3 --version && jq --version && cl --version &&
 [ "$(jq -r '.[].installLocation' "$RUN/home/config/plugins/known_marketplaces.json")" = "$REPO" ] && echo 'this checkout'
 ```
 
