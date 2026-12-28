@@ -83,7 +83,7 @@ test("rejects Codex manifest drift without writes", () => {
   const server = "mcpServers.system-design-companion.url must match mcp.json";
   for (const [field, value, diagnostic] of [
     ["version", "9.0.0", "version must match plugin.json"],
-    ["mcpServers", {}, server],
+    ["mcpServers", {}, "mcpServers.system-design-companion must match mcp.json"],
     ["mcpServers", { "system-design-companion": { type: "http", url: "https://example.invalid/mcp" } }, server],
   ] as const) {
     const updated = JSON.stringify({ ...JSON.parse(original), [field]: value });
@@ -93,6 +93,39 @@ test("rejects Codex manifest drift without writes", () => {
     assert.match(result.stderr, new RegExp(`\\.codex-plugin/plugin\\.json: ${diagnostic.replaceAll(".", "\\.")}`));
     assert.deepEqual(snapshot(), expected);
     assert.equal(read(file), updated);
+  }
+});
+
+test("Codex and portable manifests must agree on stdio servers before sync writes", () => {
+  const plugin = "plugins/system-design-companion";
+  const file = `${plugin}/.codex-plugin/plugin.json`;
+  const server = { type: "stdio", command: "example", args: ["serve"] };
+  edit(`${plugin}/mcp.json`, (mcp) => {
+    mcp.mcpServers.local = server;
+  });
+  const original = readJson(at(file));
+  for (const [servers, diagnostic] of [
+    [{}, "local"],
+    [{ local: server, extra: server }, "extra"],
+    [{ local: { ...server, command: "other" } }, "local.command"],
+    [{ local: { ...server, args: [] } }, "local.args"],
+  ] as const) {
+    writeJson(file, { ...original, mcpServers: { ...original.mcpServers, ...servers } });
+    const before = snapshotTree();
+    for (const args of ARG_SETS) {
+      const result = runSync(...args);
+      assert.equal(result.status, 1, result.stderr);
+      assert.ok(result.stderr.includes(`${file}: mcpServers.${diagnostic} must match mcp.json`), result.stderr);
+      assert.deepEqual(snapshotTree(), before);
+    }
+  }
+
+  edit(file, (codex) => {
+    codex.mcpServers.local = server;
+  });
+  for (const args of ARG_SETS) {
+    const result = runSync(...args);
+    assert.equal(result.status, 0, result.stderr);
   }
 });
 
