@@ -337,14 +337,27 @@ function validateCodexManifest(pluginDir: string, manifest: JsonObject, mcp: Jso
 
   const names = [...new Set([...Object.keys(portableServers), ...Object.keys(codexServers)])].sort();
   for (const name of names) {
-    const portableServer = portableServers[name] ?? {};
-    const codexServer = codexServers[name] ?? {};
+    if (!Object.hasOwn(portableServers, name) || !Object.hasOwn(codexServers, name)) {
+      errors.push(`${label}: mcpServers.${name} must match mcp.json`);
+      continue;
+    }
+    const portableServer = portableServers[name];
+    const codexServer = codexServers[name];
     if (!isObject(codexServer)) {
       errors.push(`${label}: mcpServers.${name} must be an object`);
       continue;
     }
-    if (isObject(portableServer) && !isDeepStrictEqual(codexServer.url ?? null, portableServer.url ?? null)) {
+    if (!isObject(portableServer)) continue;
+    if (!isDeepStrictEqual(codexServer.url ?? null, portableServer.url ?? null)) {
       errors.push(`${label}: mcpServers.${name}.url must match mcp.json`);
+    }
+    if (portableServer.type === "stdio") {
+      if (codexServer.command !== portableServer.command) {
+        errors.push(`${label}: mcpServers.${name}.command must match mcp.json`);
+      }
+      if (!isDeepStrictEqual(codexServer.args ?? [], portableServer.args ?? [])) {
+        errors.push(`${label}: mcpServers.${name}.args must match mcp.json`);
+      }
     }
   }
 }
