@@ -1,1 +1,1 @@
-`node scripts/sync.ts` generates Claude and Cursor manifests from the [portable inputs](README.md#maintaining-manifests). `make -k -j2 ci` checks them.
+`node scripts/sync.ts` generates Claude and Cursor manifests from the [portable inputs](README.md#maintaining-manifests). `pnpm check` runs the original Make checks, lint and the Vitest marketplace suite.

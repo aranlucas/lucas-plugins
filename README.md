@@ -65,3 +65,9 @@ License metadata remains unresolved: groceries and workset declare ISC in their
 plugin manifests, while this repository has an MIT [LICENSE](LICENSE) and no
 plugin-specific ISC license files. Clarify package versus upstream-service
 licensing before changing those declarations.
+
+## Local code checks
+
+Run `pnpm run lint` for repository-wide correctness checks. Husky checks staged
+source files and applies the complete Oxforge preset to new files. Use
+`pnpm run lint:strict` to see outstanding findings across existing files. The manifest parser intentionally recognizes the same control characters as Python’s splitlines().

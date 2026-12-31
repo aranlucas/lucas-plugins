@@ -1,4 +1,26 @@
 {
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "prepare": "husky",
+    "lint": "oxlint --config oxlint.existing.json",
+    "format": "oxfmt --write",
+    "build": "node scripts/sync.ts",
+    "test": "vitest run vitest/",
+    "check": "make -k -j2 ci && pnpm run lint && pnpm test",
+    "lint:strict": "oxlint"
+  },
+  "devDependencies": {
+    "@aranlucas/oxforge": "0.4.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.1",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "vitest": "5.1.2"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": "oxlint --config oxlint.existing.json"
+  },
+  "packageManager": "pnpm@12.30.1"
 }

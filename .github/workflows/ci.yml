@@ -28,10 +28,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          node-version: 24
+          runtime: node@24
+          require-lockfile: true
+          cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Validate manifests and run the full suite
         run: |
@@ -40,4 +42,4 @@ jobs:
             echo "::error::Checkout and setup exhausted the 35-second CI budget."
             exit 1
           fi
-          timeout --verbose --kill-after=1s "${remaining}s" make -k -j2 ci
+          timeout --verbose --kill-after=1s "${remaining}s" pnpm check
