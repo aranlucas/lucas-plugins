@@ -1,6 +1,3 @@
-// Native rungs this could not use: no tool the repo already uses generates the
-// Claude/Cursor catalogs from the portable manifests, and none validates them.
-//
 // Validate the portable plugins and emit Claude/Cursor marketplace files.
 //
 // Run with Node (>= 22.18 or 24): `node scripts/sync.ts [--check]`. Use
@@ -30,7 +27,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { isDeepStrictEqual, parseArgs } from "node:util";
+import { inspect, isDeepStrictEqual, parseArgs } from "node:util";
 
 type Json = unknown;
 type JsonObject = Record<string, Json>;
@@ -42,7 +39,7 @@ interface Plugin {
   directory: string;
   manifest: JsonObject;
   mcp: JsonObject | null;
-  cursor: JsonObject;
+  cursor: JsonObject | null;
   hasSkills: boolean;
 }
 
@@ -68,133 +65,22 @@ const isDir = (target: string): boolean =>
 const sortedDirents = (dir: string): fs.Dirent[] =>
   fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 
-/** Format a value the way Python's repr() does, for the diagnostics that quote one. */
-function pyRepr(value: Json): string {
-  if (value === null || value === undefined) return "None";
-  if (typeof value === "string") {
-    const quote = value.includes("'") && !value.includes('"') ? '"' : "'";
-    return quote + value.replaceAll("\\", "\\\\").replaceAll(quote, "\\" + quote) + quote;
-  }
-  if (typeof value === "boolean") return value ? "True" : "False";
-  if (Array.isArray(value)) return `[${value.map(pyRepr).join(", ")}]`;
-  if (isObject(value)) return `{${Object.entries(value).map(([k, v]) => `${pyRepr(k)}: ${pyRepr(v)}`).join(", ")}}`;
-  return String(value);
-}
-
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-// --- Strict JSON ---------------------------------------------------------
-// JSON.parse silently keeps the last of two duplicate keys and reports NaN as a
-// generic syntax error, so manifests are parsed with this strict reader.
-
+/** JSON.parse silently keeps the last of two duplicate keys, so reject them first. */
 function parseStrictJson(text: string): Json {
-  let pos = 0;
-  const fail = (what: string): never => {
-    throw new Error(`${what} at position ${pos}`);
-  };
-  const skipSpace = () => {
-    while (pos < text.length && " \t\n\r".includes(text[pos])) pos++;
-  };
-  const parseString = (): string => {
-    pos++; // opening quote
-    let out = "";
-    while (true) {
-      if (pos >= text.length) fail("unterminated string");
-      const ch = text[pos];
-      if (ch === '"') {
-        pos++;
-        return out;
-      }
-      if (ch < " ") fail("invalid control character in string");
-      if (ch !== "\\") {
-        out += ch;
-        pos++;
-        continue;
-      }
-      const esc = text[pos + 1];
-      const simple: Record<string, string> = { '"': '"', "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
-      if (esc in simple) {
-        out += simple[esc];
-        pos += 2;
-      } else if (esc === "u" && /^[0-9a-fA-F]{4}$/.test(text.slice(pos + 2, pos + 6))) {
-        out += String.fromCharCode(parseInt(text.slice(pos + 2, pos + 6), 16));
-        pos += 6;
-      } else {
-        fail("invalid escape");
-      }
+  const scopes: Set<string>[] = [];
+  for (const [token, key, constant] of text.matchAll(/("(?:[^"\\]|\\.)*")(?:\s*:)?|(-?Infinity|NaN)|[{}]/g)) {
+    if (constant) throw new Error(`invalid JSON constant ${constant}`);
+    if (token === "{") scopes.push(new Set());
+    else if (token === "}") scopes.pop();
+    else if (token !== key) {
+      const name = JSON.parse(key);
+      if (scopes.at(-1)?.has(name)) throw new Error(`duplicate key ${inspect(name)}`);
+      scopes.at(-1)?.add(name);
     }
-  };
-  const parseValue = (): Json => {
-    skipSpace();
-    const ch = text[pos];
-    if (ch === "{") {
-      pos++;
-      const result: JsonObject = {};
-      skipSpace();
-      if (text[pos] === "}") {
-        pos++;
-        return result;
-      }
-      while (true) {
-        skipSpace();
-        if (text[pos] !== '"') fail("expected a string key");
-        const key = parseString();
-        if (Object.hasOwn(result, key)) throw new Error(`duplicate key ${pyRepr(key)}`);
-        skipSpace();
-        if (text[pos] !== ":") fail("expected ':'");
-        pos++;
-        Object.defineProperty(result, key, {
-          value: parseValue(),
-          enumerable: true,
-          writable: true,
-          configurable: true,
-        });
-        skipSpace();
-        if (text[pos] === ",") pos++;
-        else if (text[pos] === "}") {
-          pos++;
-          return result;
-        } else fail("expected ',' or '}'");
-      }
-    }
-    if (ch === "[") {
-      pos++;
-      const result: Json[] = [];
-      skipSpace();
-      if (text[pos] === "]") {
-        pos++;
-        return result;
-      }
-      while (true) {
-        result.push(parseValue());
-        skipSpace();
-        if (text[pos] === ",") pos++;
-        else if (text[pos] === "]") {
-          pos++;
-          return result;
-        } else fail("expected ',' or ']'");
-      }
-    }
-    if (ch === '"') return parseString();
-    for (const [literal, value] of [["true", true], ["false", false], ["null", null]] as const) {
-      if (text.startsWith(literal, pos)) {
-        pos += literal.length;
-        return value;
-      }
-    }
-    for (const constant of ["NaN", "Infinity", "-Infinity"]) {
-      if (text.startsWith(constant, pos)) throw new Error(`invalid JSON constant ${constant}`);
-    }
-    const number = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(text.slice(pos));
-    if (!number) return fail("expected a value");
-    pos += number[0].length;
-    return Number(number[0]);
-  };
-
-  const value = parseValue();
-  skipSpace();
-  if (pos < text.length) fail("extra data");
-  return value;
+  }
+  return JSON.parse(text);
 }
 
 /** Read a UTF-8 file, failing on invalid bytes instead of substituting. */
@@ -204,6 +90,18 @@ function readText(file: string): string {
 
 function load(file: string): Json {
   return parseStrictJson(readText(file));
+}
+
+/** Load a manifest that must be an object, or record why it is not one. */
+function loadObject(file: string, errors: string[]): JsonObject | null {
+  try {
+    const value = load(file);
+    if (isObject(value)) return value;
+    errors.push(`${rel(file)}: must be an object`);
+  } catch (error) {
+    errors.push(`${rel(file)}: invalid JSON: ${message(error)}`);
+  }
+  return null;
 }
 
 /** Serialize like Python's `json.dumps(data, indent=2) + "\n"`, which escapes non-ASCII. */
@@ -223,19 +121,17 @@ function save(file: string, data: Json): void {
 /** Return a normalized, repository-relative marketplace path. */
 function cleanPath(input: Json): string {
   if (!isNonEmptyString(input)) throw new Error("must be a non-empty string");
-  let value = input.trim();
-  while (value.startsWith("./")) value = value.slice(2);
+  const value = input.trim();
   const parts = value.split("/").filter((part) => part !== "" && part !== ".");
-  if (value.startsWith("/") || parts.includes("..") || value === "" || value === ".") {
-    throw new Error(`must be a safe repository-relative path: ${pyRepr(value)}`);
+  if (value.startsWith("/") || parts.includes("..") || parts.length === 0) {
+    throw new Error(`must be a safe repository-relative path: ${inspect(value)}`);
   }
   return parts.join("/");
 }
 
 function parseFrontmatter(file: string): Record<string, string> {
-  const lines = readText(file).split(/\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/);
-  if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
-  if (lines.length === 0 || lines[0] !== "---") {
+  const lines = readText(file).split(/\r?\n/);
+  if (lines[0] !== "---") {
     throw new Error("missing opening YAML frontmatter delimiter");
   }
   const end = lines.indexOf("---", 1);
@@ -309,17 +205,8 @@ function validateCodexManifest(pluginDir: string, manifest: JsonObject, mcp: Jso
   if (!exists(file)) return;
 
   const label = rel(file);
-  let codex: Json;
-  try {
-    codex = load(file);
-  } catch (error) {
-    errors.push(`${label}: invalid JSON: ${message(error)}`);
-    return;
-  }
-  if (!isObject(codex)) {
-    errors.push(`${label}: must be an object`);
-    return;
-  }
+  const codex = loadObject(file, errors);
+  if (codex === null) return;
 
   for (const field of ["name", "version", "description", "homepage", "license", "keywords"]) {
     if (!isDeepStrictEqual(codex[field] ?? null, manifest[field] ?? null)) {
@@ -378,7 +265,7 @@ function validateMcp(mcpPath: string, mcp: JsonObject, errors: string[]): void {
     }
     const type = server.type;
     if (typeof type !== "string" || !MCP_TYPES.includes(type)) {
-      errors.push(`${label}.type must be one of ${pyRepr(MCP_TYPES)}, got ${pyRepr(type)}`);
+      errors.push(`${label}.type must be one of ${inspect(MCP_TYPES)}, got ${inspect(type)}`);
       continue;
     }
     if (type === "stdio") {
@@ -387,11 +274,8 @@ function validateMcp(mcpPath: string, mcp: JsonObject, errors: string[]): void {
       if (!Array.isArray(args) || !args.every((arg) => typeof arg === "string")) {
         errors.push(`${label}.args must be an array of strings`);
       }
-    }
-    if (type === "streamable-http" || type === "sse") {
-      if (!isAbsoluteUrl(server.url, ["http", "https"])) {
-        errors.push(`${label}.url must be an absolute HTTP(S) URL`);
-      }
+    } else if (!isAbsoluteUrl(server.url, ["http", "https"])) {
+      errors.push(`${label}.url must be an absolute HTTP(S) URL`);
     }
   }
 }
@@ -405,17 +289,8 @@ function validatePlugin(name: string, pluginDir: string, errors: string[], entry
     return;
   }
 
-  let manifest: Json;
-  try {
-    manifest = load(manifestPath);
-  } catch (error) {
-    errors.push(`${rel(manifestPath)}: invalid JSON: ${message(error)}`);
-    return;
-  }
-  if (!isObject(manifest)) {
-    errors.push(`${rel(manifestPath)}: must be an object`);
-    return;
-  }
+  const manifest = loadObject(manifestPath, errors);
+  if (manifest === null) return;
   for (const field of ["version", "description"]) {
     if (!isNonEmptyString(manifest[field])) errors.push(`${rel(manifestPath)}: ${field} is required`);
   }
@@ -429,58 +304,30 @@ function validatePlugin(name: string, pluginDir: string, errors: string[], entry
     errors.push(`${rel(manifestPath)}: expected $schema ${PLUGIN_SCHEMA}`);
   }
   if (manifest.name !== name) {
-    errors.push(`${rel(manifestPath)}: name must match marketplace entry ${pyRepr(name)}`);
+    errors.push(`${rel(manifestPath)}: name must match marketplace entry ${inspect(name)}`);
   }
 
   const cursorPath = path.join(pluginDir, "cursor.json");
-  let cursorConfig: JsonObject = {};
-  if (exists(cursorPath)) {
-    let loaded: Json;
-    let ok = true;
-    try {
-      loaded = load(cursorPath);
-    } catch (error) {
-      ok = false;
-      errors.push(`${rel(cursorPath)}: invalid JSON: ${message(error)}`);
-    }
-    if (ok) {
-      if (!isObject(loaded)) {
-        errors.push(`${rel(cursorPath)}: must be an object`);
-      } else {
-        cursorConfig = loaded;
-        if (!isNonEmptyString(loaded.displayName)) {
-          errors.push(`${rel(cursorPath)}: displayName must be a non-empty string`);
-        }
-      }
-    }
+  const cursor = exists(cursorPath) ? loadObject(cursorPath, errors) : null;
+  if (cursor !== null && !isNonEmptyString(cursor.displayName)) {
+    errors.push(`${rel(cursorPath)}: displayName must be a non-empty string`);
   }
 
-  let mcp: JsonObject | null = null;
-  if (exists(mcpPath)) {
-    try {
-      const loaded = load(mcpPath);
-      if (isObject(loaded)) mcp = loaded;
-      else errors.push(`${rel(mcpPath)}: must be an object`);
-    } catch (error) {
-      errors.push(`${rel(mcpPath)}: invalid JSON: ${message(error)}`);
-    }
-    if (mcp !== null) validateMcp(mcpPath, mcp, errors);
-  }
+  const mcp = exists(mcpPath) ? loadObject(mcpPath, errors) : null;
+  if (mcp !== null) validateMcp(mcpPath, mcp, errors);
 
   validateCodexManifest(pluginDir, manifest, mcp, errors);
   const tools = validateToolInventory(pluginDir, mcp, errors);
 
   const skillsDir = path.join(pluginDir, "skills");
   if (exists(skillsDir)) {
-    const directories = sortedDirents(skillsDir).filter((dirent) => isDir(path.join(skillsDir, dirent.name)));
-    for (const directory of directories) {
-      if (!isFile(path.join(skillsDir, directory.name, "SKILL.md"))) {
-        errors.push(`${rel(path.join(skillsDir, directory.name))}/SKILL.md: missing`);
-      }
-    }
-    for (const directory of directories) {
+    for (const directory of sortedDirents(skillsDir)) {
+      if (!isDir(path.join(skillsDir, directory.name))) continue;
       const skill = path.join(skillsDir, directory.name, "SKILL.md");
-      if (!isFile(skill)) continue;
+      if (!isFile(skill)) {
+        errors.push(`${rel(skill)}: missing`);
+        continue;
+      }
       let frontmatter: Record<string, string>;
       try {
         frontmatter = parseFrontmatter(skill);
@@ -489,21 +336,21 @@ function validatePlugin(name: string, pluginDir: string, errors: string[], entry
         continue;
       }
       if (frontmatter.name !== directory.name) {
-        errors.push(`${rel(skill)}: name must match directory ${pyRepr(directory.name)}`);
+        errors.push(`${rel(skill)}: name must match directory ${inspect(directory.name)}`);
       }
       if (!frontmatter.description) errors.push(`${rel(skill)}: description is required`);
       if (tools !== null) {
         const cited = new Set([...readText(skill).matchAll(SKILL_TOOL_REF_RE)].map((match) => match[1]));
         for (const tool of [...cited].filter((name) => !tools.has(name)).sort()) {
           errors.push(
-            `${rel(skill)}: names MCP tool ${pyRepr(tool)}, which ${rel(pluginDir)}/mcp-tools.json does not list`,
+            `${rel(skill)}: names MCP tool ${inspect(tool)}, which ${rel(pluginDir)}/mcp-tools.json does not list`,
           );
         }
       }
     }
   }
 
-  return { name, entry, source, directory: pluginDir, manifest, mcp, cursor: cursorConfig, hasSkills: isDir(skillsDir) };
+  return { name, entry, source, directory: pluginDir, manifest, mcp, cursor, hasSkills: isDir(skillsDir) };
 }
 
 function buildArtifacts(marketplace: JsonObject, resolved: Plugin[]): Map<string, Json> {
@@ -564,7 +411,7 @@ function buildArtifacts(marketplace: JsonObject, resolved: Plugin[]): Map<string
 
     artifacts.set(`${dir}/.cursor-plugin/plugin.json`, {
       ...common,
-      displayName: plugin.cursor.displayName ?? plugin.name,
+      displayName: plugin.cursor?.displayName ?? plugin.name,
       logo: "assets/logo.svg",
     });
   }
@@ -698,7 +545,7 @@ function main(argv: string[]): number {
       errors.push(`marketplace.json: plugins[${index}].name is not lowercase kebab-case`);
       return;
     }
-    if (seen.has(name)) errors.push(`marketplace.json: duplicate plugin name ${pyRepr(name)}`);
+    if (seen.has(name)) errors.push(`marketplace.json: duplicate plugin name ${inspect(name)}`);
     seen.add(name);
 
     let source: string;
@@ -724,11 +571,11 @@ function main(argv: string[]): number {
     }
     const fromRoot = path.relative(ROOT, real);
     if (fromRoot.startsWith("..") || path.isAbsolute(fromRoot)) {
-      errors.push(`marketplace.json: source for ${pyRepr(name)} escapes the repository`);
+      errors.push(`marketplace.json: source for ${inspect(name)} escapes the repository`);
       return;
     }
     if (!isDir(pluginDir)) {
-      errors.push(`marketplace.json: ${pluginRoot}/${source} does not exist for plugin ${pyRepr(name)}`);
+      errors.push(`marketplace.json: ${pluginRoot}/${source} does not exist for plugin ${inspect(name)}`);
       return;
     }
     registered.add(real);
