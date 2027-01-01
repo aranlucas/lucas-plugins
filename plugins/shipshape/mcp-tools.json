@@ -1,6 +1,6 @@
 {
   "shipshape": {
-    "source": "https://github.com/aranlucas/shipshape-mcp/blob/ae8870bad0e01a10a6f46197fcb9633959c8af73/src/mcp.ts",
+    "source": "https://github.com/aranlucas/shipshape-mcp/blob/9d3ac7eccb909831da805cc6d54e92006449b3a1/src/mcp.ts",
     "tools": [
       "maintenance_priorities",
       "practice_detail",

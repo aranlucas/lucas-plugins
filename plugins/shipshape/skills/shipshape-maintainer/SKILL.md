@@ -19,13 +19,15 @@ a small, ranked maintenance queue.
   each result's `checkedAt` time when recency matters.
 - Treat `unknown` as uncertainty, not as a passing result. Permission- or
   plan-gated GitHub signals commonly appear this way.
+- An `accepted` result is a failure the owner decided to keep, with a reason. It
+  is not a pass, and it needs no fix: never queue it as work.
 - Keep OAuth credentials and tool internals out of the user-facing response.
 
 ## Golden path
 
 1. Start with `maintenance_priorities` (optionally `owner`, and `limit` up to 50)
    when the user asks what to fix next. It ranks failing practices by how many
-   active repositories fail them and lists unknown results separately; forks and
+   active repositories fail them and lists unknown and accepted results separately; forks and
    archived repositories are excluded.
 2. Use `repo_practices` with `owner` and `repo` for one tracked repository's
    results and checks.
@@ -41,4 +43,5 @@ id and title, the affected repositories, the failing checks as evidence, and the
 smallest practical remediation from `practice_detail`. Mention how many
 repositories were not yet checked (`unchecked`) and how many actions the limit
 left out (`remaining`). List unknown results separately from confirmed failures,
-and never call a repository compliant when checks are unknown.
+and never call a repository compliant when checks are unknown. Mention accepted
+failures only with their reasons.

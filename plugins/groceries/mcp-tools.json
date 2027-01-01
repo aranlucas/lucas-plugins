@@ -1,17 +1,22 @@
 {
   "groceries": {
-    "source": "https://github.com/aranlucas/grocery-shopping-mcp/blob/aaca8fb6ce2ffdf3eeb0142ecdf9a63bc6cd647c/test/evals/mcp-agent-contract.test.ts",
+    "source": "https://github.com/aranlucas/grocery-mcp/blob/a6d202879cad64df4f88874cf34e888bcb00879a/test/evals/mcp-agent-contract.test.ts",
     "tools": [
       "add_shopping_list_to_cart",
+      "check_shopping_list",
       "create_meal_plan",
       "create_shopping_list",
       "delete_shopping_list",
+      "get_households",
       "get_meal_plan",
+      "get_recipes",
       "get_shopping_list",
       "get_shopping_profile",
       "get_weekly_deals",
+      "manage_household",
       "prepare_meal_plan",
       "record_order",
+      "save_recipe",
       "search_products",
       "search_stores",
       "set_preferred_store",
