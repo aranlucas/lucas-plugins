@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "groceries",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Kroger/QFC shopping — product search, saved shopping lists, cart, pantry, meal plans, and weekly deals via MCP.",
   "author": {
     "name": "Lucas",

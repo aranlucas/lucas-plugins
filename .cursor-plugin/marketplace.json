@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Food, gym, engineering, and travel Agent Plugins",
-    "version": "0.8.1",
+    "version": "0.9.0",
     "pluginRoot": "plugins"
   },
   "plugins": [
@@ -14,7 +14,7 @@
       "name": "groceries",
       "source": "groceries",
       "description": "Kroger/QFC shopping \u2014 product search, saved lists, cart, pantry, meal plans, weekly deals",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "author": {
         "name": "Lucas",
         "email": "6351530+aranlucas@users.noreply.github.com"
@@ -34,7 +34,7 @@
       "name": "shipshape",
       "source": "shipshape",
       "description": "Read-only GitHub maintenance queue \u2014 ranked engineering-practice failures, stored check evidence, and remediation guidance",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": {
         "name": "Lucas",
         "email": "6351530+aranlucas@users.noreply.github.com"
@@ -44,7 +44,7 @@
       "name": "travel",
       "source": "travel",
       "description": "Travel planning with trvl - flights, hotels, ground transport, rental cars, and destinations",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "author": {
         "name": "Lucas",
         "email": "6351530+aranlucas@users.noreply.github.com"
@@ -54,7 +54,7 @@
       "name": "system-design-companion",
       "source": "system-design-companion",
       "description": "Collaborative system design canvas - create diagrams, edit architecture, and review designs via MCP.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": {
         "name": "Lucas",
         "email": "6351530+aranlucas@users.noreply.github.com"

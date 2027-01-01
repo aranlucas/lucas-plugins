@@ -54,6 +54,10 @@ node scripts/sync.ts
 make -k -j2 ci
 ```
 
+When you change a plugin's MCP address or skills, raise `version` in both its `plugin.json` and
+`marketplace.json`. Claude Code skips an update whose version has not changed, so existing
+installs would keep the old copy.
+
 `plugins/system-design-companion/.codex-plugin/plugin.json` is maintained separately.
 
 Optional `mcp-tools.json` lists, per MCP server, the tool names a skill may cite and

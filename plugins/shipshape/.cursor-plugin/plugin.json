@@ -1,6 +1,6 @@
 {
   "name": "shipshape",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Read-only GitHub maintenance queue \u2014 ranked engineering-practice failures, stored check evidence, and remediation guidance across tracked repositories via MCP.",
   "author": {
     "name": "Lucas",
